@@ -38,3 +38,10 @@ Deno.test("unknown events are ignored", async () => {
   await handleEvent({ id: "evt_2", type: "charge.refunded", data: { object: {} } } as unknown as Stripe.Event, r);
   assertEquals(r.profiles.get("p1")!.payouts_enabled, false);
 });
+
+Deno.test("BETA_MANUAL_ID: webhook never overwrites a manual id_verified", async () => {
+  const r = repo();
+  r.profiles.get("p1")!.id_verified = true;
+  await handleEvent(accountUpdated(true, ["individual.verification.document"]), r, { betaManualId: true });
+  assertEquals([r.profiles.get("p1")!.payouts_enabled, r.profiles.get("p1")!.id_verified], [true, true]);
+});

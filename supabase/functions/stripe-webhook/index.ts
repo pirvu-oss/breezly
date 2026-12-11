@@ -6,6 +6,7 @@ import { handleEvent } from "./handler.ts";
 const stripe = getStripe();
 const secret = Deno.env.get("STRIPE_WEBHOOK_SECRET")!;
 const repo = new SupabaseRepo();
+const opts = { betaManualId: Deno.env.get("BETA_MANUAL_ID") === "true" };
 
 Deno.serve(async (req) => {
   const sig = req.headers.get("stripe-signature") ?? "";
@@ -16,7 +17,7 @@ Deno.serve(async (req) => {
     return json({ error: "bad signature" }, 400);
   }
   try {
-    await handleEvent(event, repo);
+    await handleEvent(event, repo, opts);
     return json({ received: true });
   } catch (e) {
     console.error(event.type, event.id, e);
