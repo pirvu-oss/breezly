@@ -36,7 +36,7 @@ from ledger_entries group by task_id;
 - [ ] Doi prestatori apasă Accept în același timp → unul primește task-ul, celălalt vede „Task-ul a fost luat”
 - [ ] Card cu 3D Secure `4000 0025 0000 3155` → task-ul intră în „Așteaptă confirmarea plății”; clientul apasă Confirmă plata → Acceptat
 - [ ] Același card, clientul nu confirmă 2h → task-ul redevine Deschis (sau rulează `release-due` manual după ce schimbi `accepted_at`)
-- [ ] Card refuzat `4000 0000 0000 0002` (salvat cu succes, refuzat la blocare: `4000 0000 0000 0341`) → „Plata clientului a eșuat”, task-ul rămâne deschis
+- [ ] Card care se salvează dar e refuzat la blocare `4000 0000 0000 0341` → „Plata clientului a eșuat”, task-ul rămâne deschis
 - [ ] Bon peste buget → „Suma de pe bon depășește bugetul.”, nimic încasat
 - [ ] Reclamație în 48h → nimic transferat la rularea `release-due`
 - [ ] Fără „Am primit”: după 30 min pleacă bonul, după 48h manopera (poți muta `done_at` în trecut ca să nu aștepți)
