@@ -35,3 +35,10 @@ Deno.test("second call reuses the existing account", async () => {
   assertEquals(count("accounts.create"), 1);
   assertEquals(count("accountLinks.create"), 2);
 });
+
+Deno.test("review #5: transfers-only account uses the recipient service agreement", async () => {
+  const { db, stripe, calls } = setup();
+  await onboard("u1", { db, stripe });
+  const p = calls.find((c) => c.method === "accounts.create")!.args[0] as Record<string, any>;
+  assertEquals(p.tos_acceptance, { service_agreement: "recipient" });
+});

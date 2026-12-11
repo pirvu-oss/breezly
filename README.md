@@ -59,7 +59,8 @@ Edge Functions (`supabase secrets set ...` în producție, `supabase/functions/.
 | Variabilă | Ce e |
 |---|---|
 | `STRIPE_SECRET_KEY` | cheia secretă Stripe, **doar `sk_test_…`**; funcțiile refuză să pornească cu altă cheie |
-| `STRIPE_WEBHOOK_SECRET` | `whsec_…` al endpoint-ului de webhook |
+| `STRIPE_WEBHOOK_SECRET` | `whsec_…` al endpoint-ului de webhook pentru contul Beezly (`setup_intent.succeeded`) |
+| `STRIPE_CONNECT_WEBHOOK_SECRET` | `whsec_…` al endpoint-ului Connect (`account.updated` de la conturile prestatorilor) |
 | `BETA_MANUAL_ID` | `true` în beta: webhook-ul Stripe nu atinge `id_verified`, îl pune adminul de mână |
 | `CRON_SECRET` | un șir lung aleator; doar cron-ul care îl trimite poate rula `release-due` |
 | `ONBOARD_RETURN_URL` | opțional; implicit `beezly://provider/onboard` |
@@ -73,7 +74,7 @@ Aplicația (`app/.env`): `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_
 ```bash
 supabase link --project-ref <ref>
 supabase db push
-supabase secrets set STRIPE_SECRET_KEY=sk_test_... STRIPE_WEBHOOK_SECRET=whsec_... BETA_MANUAL_ID=true CRON_SECRET=...
+supabase secrets set STRIPE_SECRET_KEY=sk_test_... STRIPE_WEBHOOK_SECRET=whsec_... STRIPE_CONNECT_WEBHOOK_SECRET=whsec_... BETA_MANUAL_ID=true CRON_SECRET=...
 supabase functions deploy
 ```
 
@@ -84,7 +85,7 @@ select vault.create_secret('https://<ref>.supabase.co', 'project_url');
 select vault.create_secret('<aceeași valoare ca CRON_SECRET>', 'cron_secret');
 ```
 
-În Stripe Dashboard (Test mode): Connect activat, webhook către `https://<ref>.supabase.co/functions/v1/stripe-webhook` cu evenimentele `account.updated` și `setup_intent.succeeded`. Pentru SMS-uri reale, configurează un furnizor (de ex. Twilio) în Supabase Auth.
+În Stripe Dashboard (Test mode): Connect activat și **două** webhook-uri către același URL `https://<ref>.supabase.co/functions/v1/stripe-webhook`: unul pentru „Your account” cu `setup_intent.succeeded`, unul pentru „Connected accounts” cu `account.updated`. Fiecare are secretul lui. Pentru SMS-uri reale, configurează un furnizor (de ex. Twilio) în Supabase Auth.
 
 ## Cum verifici un prestator în beta
 

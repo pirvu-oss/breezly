@@ -22,8 +22,12 @@ export function fakeStripe(over: Record<string, (...a: any[]) => unknown> = {}) 
       capture: rec("paymentIntents.capture", (id: string, p: { amount_to_capture: number }) =>
         ({ id, status: "succeeded", amount_received: p.amount_to_capture, latest_charge: "ch_1" })),
       cancel: rec("paymentIntents.cancel", (id: string) => ({ id, status: "canceled" })),
+      confirm: rec("paymentIntents.confirm", (id: string) => ({ id, status: "requires_action", client_secret: "pi_secret" })),
     },
-    transfers: { create: rec("transfers.create", (p: { amount: number }) => ({ id: `tr_${++n}`, amount: p.amount })) },
+    transfers: {
+      create: rec("transfers.create", (p: { amount: number }) => ({ id: `tr_${++n}`, amount: p.amount })),
+      list: rec("transfers.list", () => ({ data: [] })),
+    },
   };
   return { stripe: stripe as unknown as Stripe, calls, count: (m: string) => calls.filter((c) => c.method === m).length };
 }

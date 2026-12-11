@@ -21,10 +21,14 @@ async function release(t: Task, { db, stripe, now }: PayDeps, what: "receipt" | 
   const provider = t.provider_id ? await db.getProfile(t.provider_id) : null;
   if (!provider?.stripe_account_id || !t.charge_id) throw new Error(`task ${t.id}: no destination or charge`);
 
-  const tr = await stripe.transfers.create({
+  // A transfer made earlier whose DB write was lost: record it instead of paying again.
+  const existing = await stripe.transfers.list({ transfer_group: t.id, limit: 10 });
+  const tr = existing.data.find((x) => x.metadata?.part === what) ?? await stripe.transfers.create({
     amount, currency: "ron", destination: provider.stripe_account_id, source_transaction: t.charge_id,
     transfer_group: t.id, metadata: { task_id: t.id, part: what },
-  }, { idempotencyKey: `${what}-${t.id}` });
+    // Stripe replays a failed request's error for 24h under the same key; the hour suffix lets a
+    // fixed account be paid within the hour. Concurrent runs in the same hour still share a key.
+  }, { idempotencyKey: `${what}-${t.id}-${Math.floor(now().getTime() / 3600_000)}` });
 
   const at = now().toISOString();
   const patch = what === "receipt" ? { receipt_released_at: at } : { labor_released_at: at, status: "paid_out" as const };

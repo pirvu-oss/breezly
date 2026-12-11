@@ -34,7 +34,7 @@ from ledger_entries group by task_id;
 
 ## 3. Cazurile grele
 - [ ] Doi prestatori apasă Accept în același timp → unul primește task-ul, celălalt vede „Task-ul a fost luat”
-- [ ] Card cu 3D Secure `4000 0025 0000 3155` → task-ul intră în „Așteaptă confirmarea plății”; clientul apasă Confirmă plata → Acceptat
+- [ ] Card cu 3D Secure la plăți off-session `4000 0027 6000 3184` → task-ul intră în „Așteaptă confirmarea plății”; clientul apasă Confirmă plata → Acceptat
 - [ ] Același card, clientul nu confirmă 2h → task-ul redevine Deschis (sau rulează `release-due` manual după ce schimbi `accepted_at`)
 - [ ] Card care se salvează dar e refuzat la blocare `4000 0000 0000 0341` → „Plata clientului a eșuat”, task-ul rămâne deschis
 - [ ] Bon peste buget → „Suma de pe bon depășește bugetul.”, nimic încasat

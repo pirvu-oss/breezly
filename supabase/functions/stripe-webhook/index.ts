@@ -1,10 +1,10 @@
 import { SupabaseRepo } from "../_shared/db.ts";
 import { json } from "../_shared/http.ts";
 import { getStripe } from "../_shared/stripe.ts";
-import { handleEvent } from "./handler.ts";
+import { handleEvent, verifyEvent } from "./handler.ts";
 
 const stripe = getStripe();
-const secret = Deno.env.get("STRIPE_WEBHOOK_SECRET")!;
+const secrets = [Deno.env.get("STRIPE_WEBHOOK_SECRET") ?? "", Deno.env.get("STRIPE_CONNECT_WEBHOOK_SECRET") ?? ""];
 const repo = new SupabaseRepo();
 const opts = { betaManualId: Deno.env.get("BETA_MANUAL_ID") === "true" };
 
@@ -12,7 +12,7 @@ Deno.serve(async (req) => {
   const sig = req.headers.get("stripe-signature") ?? "";
   let event;
   try {
-    event = await stripe.webhooks.constructEventAsync(await req.text(), sig, secret);
+    event = await verifyEvent(stripe, await req.text(), sig, secrets);
   } catch {
     return json({ error: "bad signature" }, 400);
   }

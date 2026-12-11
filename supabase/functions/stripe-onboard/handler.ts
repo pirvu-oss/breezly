@@ -20,6 +20,8 @@ export async function onboard(userId: string, { db, stripe, returnUrl = "beezly:
       country: "RO",
       business_type: "individual",
       capabilities: { transfers: { requested: true } },
+      // Providers only receive transfers; they never take card payments themselves.
+      tos_acceptance: { service_agreement: "recipient" },
       individual: { first_name: first, last_name: rest.join(" ") || first, dob: { day, month, year } },
       metadata: { user_id: userId },
     }, { idempotencyKey: `acct-${userId}` });

@@ -2,6 +2,17 @@ import type { Stripe } from "../_shared/stripe.ts";
 import type { Repo } from "../_shared/types.ts";
 
 /** Applies a verified Stripe event. Idempotent: every branch sets absolute values. */
+/**
+ * Stripe signs account events (platform endpoint) and connected-account events (Connect endpoint)
+ * with different secrets; accept an event signed by either.
+ */
+export async function verifyEvent(stripe: Stripe, body: string, sig: string, secrets: string[]): Promise<Stripe.Event> {
+  for (const s of secrets.filter(Boolean)) {
+    try { return await stripe.webhooks.constructEventAsync(body, sig, s); } catch { /* try next */ }
+  }
+  throw new Error("bad signature");
+}
+
 export type WebhookOpts = {
   /** Beta: Test mode verifies no real ID; admin sets id_verified by hand after a video call. */
   betaManualId?: boolean;

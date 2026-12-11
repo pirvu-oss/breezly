@@ -24,11 +24,13 @@ export async function acceptTask(userId: string, { taskId }: { taskId: string },
   }
 
   const amount = holdAmount({ laborBani: t.labor_bani, budgetBani: t.budget_bani });
+  let createdPi: string | undefined;
   try {
     const pi = await stripe.paymentIntents.create({
       amount, currency: "ron", customer: client.stripe_customer_id, payment_method: client.default_payment_method,
       off_session: true, confirm: true, capture_method: "manual", metadata: { task_id: taskId },
     }, { idempotencyKey: `hold-${taskId}-${acceptedAt}` });
+    createdPi = pi.id;
     if (pi.status !== "requires_capture") throw Object.assign(new Error(pi.status), { code: "unexpected_status" });
     await markHeld(db, t, pi.id, amount);
     return { status: "accepted" as const };
@@ -40,6 +42,9 @@ export async function acceptTask(userId: string, { taskId }: { taskId: string },
       return { status: "needs_client_auth" as const };
     }
     console.error("hold failed", taskId, e);
+    // Never leave money blocked on the client's card for a task that reopens.
+    const toCancel = createdPi ?? piId;
+    if (toCancel) await stripe.paymentIntents.cancel(toCancel).catch((c) => console.error("cancel failed", toCancel, c));
     await reopen(db, taskId);
     throw new HttpError(402, "Plata clientului a eșuat");
   }

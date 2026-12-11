@@ -17,5 +17,18 @@ export async function confirmHold(userId: string, { taskId }: { taskId: string }
     await markHeld(db, t, pi.id, pi.amount);
     return { status: "accepted" as const };
   }
+  if (pi.status === "requires_payment_method") {
+    // A failed off-session confirm leaves the PI here; re-confirm on-session with the saved card
+    // so it moves to requires_action and the app can run 3D Secure.
+    const pmRef = pi.last_payment_error?.payment_method;
+    const pm = typeof pmRef === "string" ? pmRef : pmRef?.id;
+    if (!pm) throw new HttpError(409, "Plata nu mai poate fi confirmată.");
+    const again = await stripe.paymentIntents.confirm(pi.id, { payment_method: pm, return_url: "beezly://stripe-redirect" });
+    if (again.status === "requires_capture") {
+      await markHeld(db, t, again.id, again.amount);
+      return { status: "accepted" as const };
+    }
+    return { status: "needs_client_auth" as const, clientSecret: again.client_secret! };
+  }
   return { status: "needs_client_auth" as const, clientSecret: pi.client_secret! };
 }

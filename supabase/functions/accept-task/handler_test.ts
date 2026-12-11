@@ -88,3 +88,29 @@ Deno.test("confirm-hold returns client secret, then marks accepted once the bank
   assertEquals(db.tasks.get("t1")!.status, "accepted");
   assertEquals(db.ledger, [{ task_id: "t1", kind: "hold", amount_bani: 23240, stripe_object_id: "pi_3ds" }]);
 });
+
+Deno.test("review #1: off-session 3DS leaves PI in requires_payment_method -> server re-confirms with the saved card", async () => {
+  const { calls, deps } = setup({
+    "paymentIntents.create": () => { throw cardError("authentication_required", "pi_3ds"); },
+    "paymentIntents.retrieve": (id: string) => ({ id, status: "requires_payment_method", client_secret: "pi_secret",
+      last_payment_error: { code: "authentication_required", payment_method: { id: "pm_c" } } }),
+  });
+  await acceptTask("p1", { taskId: "t1" }, deps);
+  assertEquals(await confirmHold("client", { taskId: "t1" }, deps), { status: "needs_client_auth", clientSecret: "pi_secret" });
+  const c = calls.find((x) => x.method === "paymentIntents.confirm")!;
+  assertEquals([c.args[0], (c.args[1] as any).payment_method, (c.args[1] as any).return_url], ["pi_3ds", "pm_c", "beezly://stripe-redirect"]);
+});
+
+Deno.test("review #2: hold created but unusable -> PI cancelled before the task reopens", async () => {
+  const { db, calls, deps } = setup({ "paymentIntents.create": () => ({ id: "pi_x", status: "processing" }) });
+  await assertRejects(() => acceptTask("p1", { taskId: "t1" }, deps), HttpError);
+  assertEquals(calls.filter((c) => c.method === "paymentIntents.cancel").map((c) => c.args[0]), ["pi_x"]);
+  assertEquals(db.tasks.get("t1")!.status, "open");
+});
+
+Deno.test("review #2: DB failure after the hold -> PI cancelled", async () => {
+  const { db, calls, deps } = setup();
+  db.addLedger = () => Promise.reject(new Error("db down"));
+  await assertRejects(() => acceptTask("p1", { taskId: "t1" }, deps), HttpError);
+  assertEquals(calls.filter((c) => c.method === "paymentIntents.cancel").length, 1);
+});

@@ -20,7 +20,9 @@ function setup(over: Record<string, (...a: any[]) => unknown> = {}) {
   return { db, ...f, deps, at: (ms: number) => { clock = new Date(DONE.getTime() + ms); } };
 }
 const transfers = (calls: { method: string; args: unknown[] }[]) =>
-  calls.filter((c) => c.method === "transfers.create").map((c) => [(c.args[0] as any).amount, (c.args[1] as any).idempotencyKey]);
+  calls.filter((c) => c.method === "transfers.create").map((c) => [(c.args[0] as any).amount, (c.args[1] as any).idempotencyKey.replace(/-\d+$/, "")]);
+const rawKeys = (calls: { method: string; args: unknown[] }[]) =>
+  calls.filter((c) => c.method === "transfers.create").map((c) => (c.args[1] as any).idempotencyKey as string);
 
 Deno.test("confirm releases receipt then labour, once, from the task's charge", async () => {
   const { db, calls, deps } = setup();
@@ -121,4 +123,33 @@ Deno.test("accepted for more than 6.5 days -> hold cancelled, expired", async ()
   at(6.5 * 24 * H + MIN);
   await releaseDue(deps);
   assertEquals([db.tasks.get("t3")!.status, count("paymentIntents.cancel")], ["expired", 1]);
+});
+
+Deno.test("review #4: retry after a failure uses a fresh key once the hour passed, without paying twice", async () => {
+  let fail = true;
+  const { db, calls, deps, at } = setup({
+    "transfers.create": (p: { amount: number }) => {
+      if (fail) throw Object.assign(new Error("no capability"), { code: "insufficient_capabilities_for_transfer" });
+      return { id: `tr_${p.amount}`, amount: p.amount };
+    },
+  });
+  at(49 * H);
+  await releaseDue(deps);
+  fail = false;
+  at(50 * H + MIN);
+  await releaseDue(deps);
+  const keys = rawKeys(calls);
+  assertEquals(new Set(keys).size, 3); // failed receipt key, then fresh receipt + labour keys
+  assertEquals(db.tasks.get("t1")!.status, "paid_out");
+});
+
+Deno.test("review #4: transfer already made at Stripe (DB write lost) -> no second transfer, ledger filled", async () => {
+  const { db, count, deps, at } = setup({
+    "transfers.list": () => ({ data: [{ id: "tr_old", amount: 18750, metadata: { part: "receipt" } }, { id: "tr_old2", amount: 3000, metadata: { part: "labor" } }] }),
+  });
+  at(49 * H);
+  await releaseDue(deps);
+  assertEquals(count("transfers.create"), 0);
+  assertEquals(db.ledger.map((l) => l.stripe_object_id), ["tr_old", "tr_old2"]);
+  assertEquals(db.tasks.get("t1")!.status, "paid_out");
 });
