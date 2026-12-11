@@ -1,70 +1,29 @@
 import { SymbolView } from 'expo-symbols';
-import { Link, Tabs } from 'expo-router';
-import { Platform, Pressable } from 'react-native';
+import type { ColorValue } from 'react-native';
+import { router, Tabs } from 'expo-router';
+import { theme } from '@/lib/theme';
 
-import Colors from '@/constants/Colors';
-import { useColorScheme } from '@/components/useColorScheme';
-import { useClientOnlyValue } from '@/components/useClientOnlyValue';
+type Sym = React.ComponentProps<typeof SymbolView>['name'];
+const icon = (name: Sym) => ({ color }: { color: ColorValue }) => <SymbolView name={name} tintColor={color} size={24} />;
 
 export default function TabLayout() {
-  const colorScheme = useColorScheme();
-
   return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: Colors[colorScheme].tint,
-        // Disable the static render of the header on web
-        // to prevent a hydration error in React Navigation v6.
-        headerShown: useClientOnlyValue(false, true),
+        headerShown: false,
+        tabBarActiveTintColor: theme.honey,
+        tabBarInactiveTintColor: '#B8A98C',
+        tabBarLabelStyle: { fontFamily: theme.font.bold, fontSize: 11 },
+        // Floating dark bar, as in the Fagure mockups.
+        tabBarStyle: { position: 'absolute', backgroundColor: theme.ink, borderTopWidth: 0, marginHorizontal: 16,
+          marginBottom: 16, borderRadius: 32, height: 68, paddingTop: 8 },
       }}>
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: 'Tab One',
-          tabBarIcon: ({ color }) => (
-            <SymbolView
-              name={{
-                ios: 'chevron.left.forwardslash.chevron.right',
-                android: 'code',
-                web: 'code',
-              }}
-              tintColor={color}
-              size={28}
-            />
-          ),
-          headerRight: () => (
-            <Link href="/modal" asChild>
-              <Pressable style={{ marginRight: 15 }}>
-                {({ pressed }) => (
-                  <SymbolView
-                    name={{ ios: 'info.circle', android: 'info', web: 'info' }}
-                    size={25}
-                    tintColor={Colors[colorScheme].text}
-                    style={{ opacity: pressed ? 0.5 : 1 }}
-                  />
-                )}
-              </Pressable>
-            </Link>
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="two"
-        options={{
-          title: 'Tab Two',
-          tabBarIcon: ({ color }) => (
-            <SymbolView
-              name={{
-                ios: 'chevron.left.forwardslash.chevron.right',
-                android: 'code',
-                web: 'code',
-              }}
-              tintColor={color}
-              size={28}
-            />
-          ),
-        }}
-      />
+      <Tabs.Screen name="index" options={{ title: 'Acasă', tabBarIcon: icon({ ios: 'house.fill', android: 'home', web: 'home' }) }} />
+      <Tabs.Screen name="search" options={{ title: 'Caută', tabBarIcon: icon({ ios: 'magnifyingglass', android: 'search', web: 'search' }) }} />
+      <Tabs.Screen name="post" options={{ title: 'Postează', tabBarIcon: icon({ ios: 'plus.circle.fill', android: 'add_circle', web: 'add_circle' }) }}
+        listeners={{ tabPress: (e) => { e.preventDefault(); router.push('/task/new'); } }} />
+      <Tabs.Screen name="messages" options={{ title: 'Mesaje', tabBarIcon: icon({ ios: 'bubble.left.fill', android: 'chat', web: 'chat' }) }} />
+      <Tabs.Screen name="profile" options={{ title: 'Profil', tabBarIcon: icon({ ios: 'person.fill', android: 'person', web: 'person' }) }} />
     </Tabs>
   );
 }
