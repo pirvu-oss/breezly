@@ -29,3 +29,10 @@ export function serveAuthed(fn: (userId: string, body: Record<string, unknown>) 
     }
   });
 }
+
+/** Reads a required string field from a JSON body. */
+export function str(body: Record<string, unknown>, key: string): string {
+  const v = body[key];
+  if (typeof v !== "string" || !v) throw new HttpError(400, `Lipsește ${key}`);
+  return v;
+}
