@@ -18,6 +18,13 @@ export async function handleEvent(event: Stripe.Event, db: Repo, opts: WebhookOp
       });
       return;
     }
+    case "setup_intent.succeeded": {
+      const si = event.data.object as Stripe.SetupIntent;
+      const customer = typeof si.customer === "string" ? si.customer : si.customer?.id;
+      const pm = typeof si.payment_method === "string" ? si.payment_method : si.payment_method?.id;
+      if (customer && pm) await db.updateProfileByCustomer(customer, { default_payment_method: pm });
+      return;
+    }
     default:
       return; // ignored
   }
