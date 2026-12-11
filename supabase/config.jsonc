@@ -468,6 +468,12 @@
     // },
   },
 
+  // Stripe calls the webhook without a Supabase JWT; it is verified by Stripe signature instead.
+  // release-due is called by pg_cron with the service-role key.
+  "functions": {
+    "stripe-webhook": { "verify_jwt": false }
+  },
+
   "analytics": {
     "enabled": true,
     "port": 54327,
