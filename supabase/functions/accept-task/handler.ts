@@ -4,14 +4,21 @@ import { holdAmount } from "../_shared/money.ts";
 import { type Stripe, stripeErrorCode } from "../_shared/stripe.ts";
 import type { Repo } from "../_shared/types.ts";
 
+/** "Cere ajutor": the asked provider has the task to themselves this long. */
+export const DIRECT_REQUEST_MS = 2 * 3600_000;
+
 export type Deps = { db: Repo; stripe: Stripe; now: () => Date };
 
 /** First verified provider to call this gets the task; the client's card is then held off-session. */
 export async function acceptTask(userId: string, { taskId }: { taskId: string }, { db, stripe, now }: Deps) {
   const me = await db.getProfile(userId);
-  if (!me?.id_verified || !me.payouts_enabled) throw new HttpError(403, "Contul tău de prestator nu e încă verificat.");
+  if (!me?.id_verified || !me.payouts_enabled || me.banned_at) throw new HttpError(403, "Contul tău de prestator nu e încă verificat.");
   const task = await loadTask(db, taskId);
   if (task.client_id === userId) throw new HttpError(400, "Nu poți accepta propriul task.");
+  if (task.requested_provider_id && task.requested_provider_id !== userId &&
+      now().getTime() - Date.parse(task.created_at) < DIRECT_REQUEST_MS) {
+    throw new HttpError(409, "Clientul a cerut ajutorul altui vecin. Încearcă mai târziu.");
+  }
 
   const acceptedAt = now().toISOString();
   const t = await db.updateTask(taskId, { provider_id: userId, status: "accepted", accepted_at: acceptedAt }, ["open"]);

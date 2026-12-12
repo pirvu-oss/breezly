@@ -88,25 +88,30 @@ select vault.create_secret('<aceeași valoare ca CRON_SECRET>', 'cron_secret');
 
 În Stripe Dashboard (Test mode): Connect activat și **două** webhook-uri către același URL `https://<ref>.supabase.co/functions/v1/stripe-webhook`: unul pentru „Your account” cu `setup_intent.succeeded`, unul pentru „Connected accounts” cu `account.updated`. Fiecare are secretul lui. Pentru SMS-uri reale, configurează un furnizor (de ex. Twilio) în Supabase Auth.
 
-## Cum verifici un prestator în beta
+## Panoul admin
 
-Stripe Test mode nu verifică acte reale, așa că insigna „Identitate verificată” o pune adminul după un apel video:
+Contul de admin se face o singură dată, în SQL Editor:
 
 ```sql
-update profiles set id_verified = true where phone = '407xxxxxxxx';
+update profiles set is_admin = true where phone = '407xxxxxxxx';
 ```
 
-Prestatorul vede task-uri și poate accepta doar când are și `id_verified` și `payouts_enabled` (vine de la Stripe).
+Apoi în aplicație: Profil → **Panou admin**. Are patru secțiuni:
 
-Insigna opțională „Cazier curat” (după ce omul îți arată cazierul; nu se cere nimănui):
+- **Reclamații**: task-urile cu reclamație. „Rezolvă” arată ce spune clientul, pozele, bonul și conversația; alegi plată integrală, rambursare parțială (cât returnezi din manoperă) sau rambursare totală și scrii motivarea, pe care o primesc amândoi. Banii îi mută `resolve-dispute`.
+- **Raportări**: ce au raportat utilizatorii (task, profil, recenzie, mesaj). Respingi, marchezi rezolvat, ascunzi recenzia sau suspenzi autorul. Motivarea o primesc și cel care a raportat, și cel afectat (DSA art. 17).
+- **Prestatori**: bifezi „Identitate verificată” după apelul video (Stripe Test mode nu verifică acte reale) și, opțional, „Cazier curat”. Prestatorul vede task-uri doar când are și identitatea bifată și `payouts_enabled` (vine de la Stripe).
+- **DAC7**: alegi anul și trimestrul și exporți CSV-ul (nume legal, CNP, adresă, data nașterii, task-uri plătite, venit fără bonuri, comision). IBAN-ul e în Stripe Dashboard.
+
+Ridicarea unei suspendări (după o contestație pe e-mail) se face din SQL:
 
 ```sql
-update profiles set record_checked_at = now() where phone = '407xxxxxxxx';
+update profiles set banned_at = null, banned_reason = null where phone = '407xxxxxxxx';
 ```
 
 ## Notificări push
 
-Aplicația își înregistrează telefonul la intrare (`push_tokens`). Triggere în baza de date pun notificările într-o coadă (`notifications`): task nou în zonă, acceptat, confirmă plata, gata, reclamație, bon rambursat, bani primiți, task anulat, mesaj nou (fără textul mesajului). La fiecare rând nou, `pg_net` cheamă `send-push`, care le trimite prin Expo Push API; un cron la 1 minut prinde ce a rămas.
+Aplicația își înregistrează telefonul la intrare (`push_tokens`). Triggere în baza de date pun notificările într-o coadă (`notifications`): task nou în zonă (sau „îți cere ajutorul” doar celui cerut), acceptat, a ajuns (check-in), confirmă plata, gata, reclamație și decizia ei, bon rambursat, bani primiți, task anulat, mesaj nou (fără textul mesajului), decizii pe raportări. La fiecare rând nou, `pg_net` cheamă `send-push`, care le trimite prin Expo Push API; un cron la 1 minut prinde ce a rămas.
 
 Pe telefon ai nevoie de un **development build** (Expo Go nu mai primește push pe Android) și de un proiect EAS: `npx eas init` pune `extra.eas.projectId` în `app.json`. Pe Android mai trebuie configurat FCM (cheia de server în contul Expo), pe iOS cheia APNs se face automat la `eas build`.
 
@@ -116,11 +121,12 @@ Pe telefon ai nevoie de un **development build** (Expo Go nu mai primește push 
 |---|---|---|
 | `stripe-onboard` | prestatorul | creează (o dată) contul Express RO și dă link-ul de onboarding |
 | `setup-card` | clientul | salvează cardul pentru blocări ulterioare (SetupIntent) |
-| `accept-task` | prestatorul | ia task-ul atomic (primul câștigă), blochează manoperă + 8% + buget |
+| `accept-task` | prestatorul | ia task-ul atomic (primul câștigă), blochează manoperă + 8% + buget; un task „Cere ajutor” e 2h doar al celui cerut |
 | `confirm-hold` | clientul | 3D Secure pentru blocare; după 2h fără confirmare task-ul redevine public |
 | `mark-done` | prestatorul | verifică bonul, încasează manoperă + 8% + bon, eliberează restul |
 | `confirm-delivery` | clientul | „Am primit”: transferă bonul și manopera imediat |
-| `open-dispute` | clientul | în 48h de la „gata”: oprește plata manoperei |
+| `open-dispute` | clientul | în 48h de la „gata”: oprește plata manoperei; până la 3 poze |
+| `resolve-dispute` | adminul | plată integrală, rambursare parțială sau totală; sigur la rulare dublă |
 | `release-due` | cron, la 5 min | bon după 30 min, manoperă după 48h, reîncearcă transferurile eșuate, expiră blocările vechi |
 | `stripe-webhook` | Stripe | `account.updated`, `setup_intent.succeeded` |
 | `send-push` | baza de date (pg_net) + cron la 1 min | trimite coada de notificări prin Expo, șterge telefoanele dezactivate |

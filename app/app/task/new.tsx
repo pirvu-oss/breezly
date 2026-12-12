@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Body, Button, Card, Check, ErrorText, Field, H1 } from '@/components/ui';
@@ -28,6 +28,9 @@ function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () 
 }
 
 export default function NewTask() {
+  // "Cere ajutor" from a provider's profile: only they see the task for 2 hours.
+  const { provider } = useLocalSearchParams<{ provider?: string }>();
+  const [providerName, setProviderName] = useState('');
   const [cats, setCats] = useState<Category[]>([]);
   const [step, setStep] = useState(1);
   const [cat, setCat] = useState<Category | null>(null);
@@ -42,6 +45,7 @@ export default function NewTask() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => { supabase.from('categories').select('*').eq('active', true).then(({ data }) => setCats(data ?? [])); }, []);
+  useEffect(() => { if (provider) supabase.rpc('public_name', { p_id: provider }).then(({ data }) => setProviderName(data ?? '')); }, [provider]);
 
   const scheduledAt = (() => {
     const m = hour.trim().match(/^(\d{1,2})[:.](\d{2})$/);
@@ -78,7 +82,7 @@ export default function NewTask() {
       const { data, error } = await supabase.from('tasks').insert({
         client_id: u.user!.id, category_id: cat!.id, description: description.trim(), address: address.trim(),
         scheduled_at: scheduledAt!.toISOString(), labor_bani: laborBani, budget_bani: budgetBani, fee_bani: feeFor(laborBani),
-        withdrawal_consent_version: WITHDRAWAL_VERSION,
+        withdrawal_consent_version: WITHDRAWAL_VERSION, requested_provider_id: provider ?? null,
       }).select('id').single();
       if (error) throw new Error(error.message);
       router.replace(`/task/${data.id}`);
@@ -92,6 +96,7 @@ export default function NewTask() {
   return (
     <ScrollView style={{ backgroundColor: theme.cream }} contentContainerStyle={{ padding: 20, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
       <Text style={s.step}>Pasul {step} din 3</Text>
+      {provider && <Body muted>Ceri ajutor de la {providerName || 'un vecin anume'}. Timp de 2 ore doar acest vecin vede task-ul, apoi devine public.</Body>}
       {step === 1 && (
         <>
           <H1>Cu ce te ajută roiul?</H1>

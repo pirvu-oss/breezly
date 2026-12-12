@@ -1,5 +1,5 @@
 export type TaskStatus =
-  | "open" | "needs_client_auth" | "accepted" | "done" | "paid_out" | "disputed" | "cancelled" | "expired";
+  | "open" | "needs_client_auth" | "accepted" | "done" | "paid_out" | "disputed" | "cancelled" | "expired" | "refunded";
 
 export type Profile = {
   id: string;
@@ -10,6 +10,7 @@ export type Profile = {
   payouts_enabled: boolean;
   stripe_customer_id: string | null;
   default_payment_method: string | null;
+  banned_at: string | null;
 };
 
 export type TaxInfo = { user_id: string; legal_name: string; cnp: string; address: string; birth_date: string };
@@ -34,6 +35,13 @@ export type Task = {
   done_at: string | null;
   receipt_released_at: string | null;
   labor_released_at: string | null;
+  dispute_photos: string[];
+  dispute_resolution: "pay" | "partial" | "refund" | null;
+  dispute_refund_bani: number | null;
+  dispute_note: string | null;
+  dispute_resolved_at: string | null;
+  requested_provider_id: string | null;
+  created_at: string;
 };
 
 export type LedgerKind = "hold" | "capture" | "fee" | "receipt_transfer" | "labor_transfer" | "refund";

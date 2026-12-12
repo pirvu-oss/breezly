@@ -1,6 +1,6 @@
 import { markHeld, reopen } from "./hold.ts";
 import type { Stripe } from "./stripe.ts";
-import type { LedgerKind, Repo, Task } from "./types.ts";
+import type { LedgerKind, Repo, Task, TaskStatus } from "./types.ts";
 
 export type PayDeps = { db: Repo; stripe: Stripe; now: () => Date };
 
@@ -14,8 +14,10 @@ export const HOLD_EXPIRY_MS = 6.5 * 24 * 3600_000; // Stripe drops uncaptured ho
  * key, the released_at guard and the ledger's unique key each stop a second transfer.
  * On failure nothing is marked, so the next run retries.
  */
-async function release(t: Task, { db, stripe, now }: PayDeps, what: "receipt" | "labor") {
-  const amount = what === "receipt" ? t.receipt_bani ?? 0 : t.labor_bani;
+export async function release(
+  t: Task, { db, stripe, now }: PayDeps, what: "receipt" | "labor",
+  amount = what === "receipt" ? t.receipt_bani ?? 0 : t.labor_bani, from: TaskStatus[] = ["done"],
+) {
   const releasedAt = what === "receipt" ? t.receipt_released_at : t.labor_released_at;
   if (amount <= 0 || releasedAt) return;
   const provider = t.provider_id ? await db.getProfile(t.provider_id) : null;
@@ -32,7 +34,7 @@ async function release(t: Task, { db, stripe, now }: PayDeps, what: "receipt" | 
 
   const at = now().toISOString();
   const patch = what === "receipt" ? { receipt_released_at: at } : { labor_released_at: at, status: "paid_out" as const };
-  Object.assign(t, await db.updateTask(t.id, patch, ["done"]) ?? patch);
+  Object.assign(t, await db.updateTask(t.id, patch, from) ?? patch);
   await db.addLedger({ task_id: t.id, kind: `${what}_transfer` as LedgerKind, amount_bani: amount, stripe_object_id: tr.id });
 }
 

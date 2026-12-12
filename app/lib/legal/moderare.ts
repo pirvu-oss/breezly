@@ -1,7 +1,7 @@
 // Text legal (sursa: PDF-urile fondatorului, aliniate la aplicație 12.12.2026). Se revizuiește de avocat.
 export default `# Regulamentul privind Moderarea Conținutului și Raportarea Abuzurilor pe Platforma Beezly
 Versiunea: [1.0] Data intrării în vigoare: [ZZ.LL.AAAA] Ultima actualizare: [ZZ.LL.AAAA]
-> Pe scurt. Orice persoană poate raporta un conținut ilegal sau un comportament abuziv pe Beezly, la [support@beezly.ro]. Butonul „Raportează” din aplicație va fi disponibil în curând. Analizăm fiecare sesizare, vă comunicăm decizia și motivele ei, iar dacă nu sunteți de acord o puteți contesta gratuit. În caz de pericol imediat pentru viața sau siguranța cuiva, sunați întâi la 112.
+> Pe scurt. Orice persoană poate raporta un conținut ilegal sau un comportament abuziv pe Beezly, la [support@beezly.ro] sau cu butonul „Raportează” din aplicație. Analizăm fiecare sesizare, vă comunicăm decizia și motivele ei, iar dacă nu sunteți de acord o puteți contesta gratuit. În caz de pericol imediat pentru viața sau siguranța cuiva, sunați întâi la 112.
 
 ## CAPITOLUL 1. OBIECT ȘI TEMEI LEGAL
 1.1. Prezentul Regulament („Regulamentul”) stabilește regulile după care [Nume Firmă SRL], cu sediul în [Adresă], CUI [CUI] („Beezly”), moderează conținutul publicat pe Platforma Beezly și tratează sesizările privind conținutul ilegal și comportamentele abuzive.
@@ -14,7 +14,7 @@ Versiunea: [1.0] Data intrării în vigoare: [ZZ.LL.AAAA] Ultima actualizare: [Z
 1.5. Termenii cu majusculă nedefiniți în Regulament au înțelesul din Termeni.
 
 ## CAPITOLUL 2. PUNCTE UNICE DE CONTACT
-2.1. Pentru Utilizatori (art. 12 DSA): [support@beezly.ro] și, când va fi disponibil, butonul „Raportează” din aplicație. Comunicarea nu se face exclusiv prin instrumente automate: la cerere, sesizarea este preluată de o persoană din echipa Beezly.
+2.1. Pentru Utilizatori (art. 12 DSA): [support@beezly.ro] și butonul „Raportează” din aplicație. Comunicarea nu se face exclusiv prin instrumente automate: la cerere, sesizarea este preluată de o persoană din echipa Beezly.
 2.2. Pentru autoritățile statelor membre, Comisia Europeană și Comitetul serviciilor digitale (art. 11 DSA): [support@beezly.ro], cu mențiunea „Autoritate – DSA” în subiect.
 
 2.3. Limbile în care se poate comunica: română și engleză.
@@ -43,7 +43,7 @@ Versiunea: [1.0] Data intrării în vigoare: [ZZ.LL.AAAA] Ultima actualizare: [Z
 4.1. Cine poate raporta. Orice persoană sau entitate, cu sau fără Cont pe Beezly.
 4.2. Unde raportați.
 1. prin e-mail, la [support@beezly.ro], cu subiectul „Sesizare conținut”, accesibil și fără Cont;
-2. în aplicație: butonul „Raportează” pe fiecare Sarcină, profil, recenzie și mesaj din chat [funcție în curs de lansare].
+2. în aplicație: butonul „Raportează” pe fiecare Sarcină, profil și recenzie; pentru un mesaj din chat, apăsați lung pe mesaj.
 4.3. Ce trebuie să conțină sesizarea (art. 16 alin. (2) DSA). Pentru a putea fi analizată rapid, sesizarea trebuie să cuprindă:
 1. motivarea: de ce considerați că informația este ilegală sau încalcă Termenii;
 2. localizarea exactă: linkul, ID-ul Sarcinii, al profilului sau al recenziei ori o captură de ecran a mesajului;

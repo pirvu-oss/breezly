@@ -1,6 +1,6 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import {
-  captureAmount, feeFor, holdAmount, MAX_LEAD_MS, validateReceipt, validateTask,
+  captureAmount, disputeSplit, feeFor, holdAmount, MAX_LEAD_MS, validateReceipt, validateTask,
 } from "./money.ts";
 
 const now = new Date("2026-12-11T12:00:00Z");
@@ -28,4 +28,12 @@ Deno.test("non-integer amounts rejected", () => {
   assert(validateTask({ ...base, budgetBani: 10.5, categoryRequiresReceipt: true }) !== null);
   assert(validateReceipt(100.5, 20000) !== null);
   assert(validateReceipt(-1, 20000) !== null);
+});
+
+Deno.test("disputeSplit: pay, partial, full refund before and after the receipt was paid", () => {
+  const t = { laborBani: 3000, feeBani: 240, receiptBani: 18750, receiptPaid: false };
+  assertEquals(disputeSplit(t, 0), { refund: 0, feeBack: 0, receiptBack: 0, laborToProvider: 3000, toProvider: 21750 });
+  assertEquals(disputeSplit(t, 1000), { refund: 1080, feeBack: 80, receiptBack: 0, laborToProvider: 2000, toProvider: 20750 });
+  assertEquals(disputeSplit(t, 3000), { refund: 21990, feeBack: 240, receiptBack: 18750, laborToProvider: 0, toProvider: 0 });
+  assertEquals(disputeSplit({ ...t, receiptPaid: true }, 3000), { refund: 3240, feeBack: 240, receiptBack: 0, laborToProvider: 0, toProvider: 0 });
 });

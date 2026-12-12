@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { TERMS_VERSION } from '@/lib/legal';
 import { supabase } from '@/lib/supabase';
 
-export type AccountGate = { consented: boolean; deleting: boolean };
+export type AccountGate = { consented: boolean; deleting: boolean; bannedReason: string | null };
 
 const listeners = new Set<() => void>();
 /** Call after the user accepts the Terms so the root layout lets them in. */
@@ -23,10 +23,13 @@ export function useAccountGate(session: Session | null | undefined): AccountGate
     if (!session) return;
     Promise.all([
       supabase.from('consents').select('kind').eq('version', TERMS_VERSION),
-      supabase.from('profiles').select('deletion_requested_at').single(),
+      supabase.from('profiles').select('deletion_requested_at,banned_at,banned_reason').single(),
     ]).then(([c, p]) => {
       const kinds = new Set((c.data ?? []).map((r) => r.kind));
-      setGate({ consented: kinds.has('terms') && kinds.has('unusual_clauses'), deleting: !!p.data?.deletion_requested_at });
+      setGate({
+        consented: kinds.has('terms') && kinds.has('unusual_clauses'), deleting: !!p.data?.deletion_requested_at,
+        bannedReason: p.data?.banned_at ? p.data.banned_reason ?? '' : null,
+      });
     });
   }, [session?.user.id, tick]);
   return gate;
