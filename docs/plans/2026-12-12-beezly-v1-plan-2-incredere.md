@@ -41,43 +41,43 @@
 - `profiles.record_checked_at timestamptz` (doar admin/service_role).
 - `public.reviews(task_id uuid, author_id uuid, subject_id uuid, stars smallint 1..5, body text ≤500, created_at)`, PK `(task_id, author_id)`. Trigger `before insert` setează `subject_id` = cealaltă parte și verifică regulile; RLS: select pentru oricine autentificat, insert doar `author_id = auth.uid()`.
 - `public.public_profile(p_id uuid) returns jsonb` (security definer): `{id, name, member_since, is_provider, rating, reviews_count, tasks_done, badges: text[], reviews: [{stars, body, created_at, author_name}]}`.
-- [ ] pgTAP: clientul notează prestatorul pe task `paid_out` → `subject_id` = prestator; a doua recenzie → eroare; recenzie pe task `accepted` → eroare; străin → eroare; după 15 zile → eroare; 6 stele → eroare; `public_profile` nu conține telefonul; insigna Albină harnică apare la 10 task-uri cu medie 5 și lipsește la 9; utilizatorul nu-și poate seta `record_checked_at`.
-- [ ] `./scripts/test-db.sh` → FAIL, scrie migrația → PASS. Commit.
+- [x] pgTAP: clientul notează prestatorul pe task `paid_out` → `subject_id` = prestator; a doua recenzie → eroare; recenzie pe task `accepted` → eroare; străin → eroare; după 15 zile → eroare; 6 stele → eroare; `public_profile` nu conține telefonul; insigna Albină harnică apare la 10 task-uri cu medie 5 și lipsește la 9; utilizatorul nu-și poate seta `record_checked_at`.
+- [x] `./scripts/test-db.sh` → FAIL, scrie migrația → PASS. Commit.
 
 ### Task 2: Baza de date — chat
 **Files:** Create `supabase/migrations/20261212000004_chat.sql`, `supabase/tests/chat_test.sql`.
 
 **Produces:** `public.messages(id bigserial, task_id, sender_id, body text, image_path text, created_at)`, check: exact unul dintre `body`/`image_path`; RLS select/insert după regulile de chat; bucket privat `chat` cu politici pe `storage.objects`; tabela adăugată în publicația `supabase_realtime` dacă există.
-- [ ] pgTAP: clientul și prestatorul scriu pe task `accepted`; străinul nu citește și nu scrie; nimeni nu scrie pe task `open` sau `paid_out`; pe `paid_out` se citește; nu poți scrie în numele altuia; poza din `chat/<task>/x.jpg` o pot insera părțile, nu străinul.
-- [ ] FAIL → migrație → PASS. Commit.
+- [x] pgTAP: clientul și prestatorul scriu pe task `accepted`; străinul nu citește și nu scrie; nimeni nu scrie pe task `open` sau `paid_out`; pe `paid_out` se citește; nu poți scrie în numele altuia; poza din `chat/<task>/x.jpg` o pot insera părțile, nu străinul.
+- [x] FAIL → migrație → PASS. Commit.
 
 ### Task 3: Baza de date — coada de notificări
 **Files:** Create `supabase/migrations/20261212000005_notifications.sql`, `supabase/migrations/20261212000006_push_cron.sql` (doar platformă), `supabase/tests/notifications_test.sql`.
 
 **Produces:** `public.push_tokens(token text pk, user_id, created_at)` (utilizatorul își gestionează doar token-urile lui); `public.notifications(id bigserial, user_id, title, body, data jsonb, created_at, sent_at)` (utilizatorul își citește doar ale lui, scrie doar service_role); triggere `after insert on tasks`, `after update of status on tasks`, `after insert on messages` care pun rânduri în coadă. Migrația de platformă: trigger `pg_net` pe `notifications` → `/functions/v1/send-push` și cron `send-push` la fiecare minut.
-- [ ] pgTAP: task nou → un rând pentru fiecare prestator verificat, niciunul pentru client, niciunul pentru prestatorul care și-a cerut ștergerea; `accepted` → rând pentru client; `paid_out` → rând pentru prestator; mesaj → rând pentru cealaltă parte, fără textul mesajului; utilizatorul nu vede notificările altuia și nu-și poate insera notificări.
-- [ ] FAIL → migrație → PASS. Commit.
+- [x] pgTAP: task nou → un rând pentru fiecare prestator verificat, niciunul pentru client, niciunul pentru prestatorul care și-a cerut ștergerea; `accepted` → rând pentru client; `paid_out` → rând pentru prestator; mesaj → rând pentru cealaltă parte, fără textul mesajului; utilizatorul nu vede notificările altuia și nu-și poate insera notificări.
+- [x] FAIL → migrație → PASS. Commit.
 
 ### Task 4: Edge Function `send-push`
 **Files:** Create `supabase/functions/send-push/handler.ts`, `handler_test.ts`, `index.ts`.
 
 **Interfaces:** `sendPush(deps: { db: PushRepo; send: (msgs: ExpoMessage[]) => Promise<ExpoTicket[]> }): Promise<{ sent: number }>`; `PushRepo` = `claimUnsent(limit)`, `tokensFor(userIds)`, `deleteTokens(tokens)`. `claimUnsent` marchează `sent_at` în același UPDATE care le citește (`update … where sent_at is null … returning`), deci două rulări nu iau aceleași rânduri.
-- [ ] Teste Deno: un rând + două token-uri → două mesaje Expo cu titlul și `data`; a doua rulare nu mai trimite nimic; ticket `DeviceNotRegistered` → token șters; utilizator fără token → rândul se consumă fără trimitere; loturi de max. 100 mesaje.
-- [ ] FAIL → implementare → PASS. `index.ts` cere `x-cron-secret` ca `release-due`. Commit.
+- [x] Teste Deno: un rând + două token-uri → două mesaje Expo cu titlul și `data`; a doua rulare nu mai trimite nimic; ticket `DeviceNotRegistered` → token șters; utilizator fără token → rândul se consumă fără trimitere; loturi de max. 100 mesaje.
+- [x] FAIL → implementare → PASS. `index.ts` cere `x-cron-secret` ca `release-due`. Commit.
 
 ### Task 5: Aplicația — notificări push
 **Files:** Create `app/lib/push.ts` (`registerForPush(): Promise<void>`); Modify `app/app/_layout.tsx` (înregistrare după intrare, tap pe notificare → `router.push(data.url)`), `app/app.json` (plugin `expo-notifications`), `app/package.json`.
-- [ ] `EXPO_OFFLINE=1 npx expo install expo-notifications`. Test jest: cu permisiune → upsert în `push_tokens`; fără permisiune → nimic. → FAIL, implementare → PASS. Commit.
+- [x] `EXPO_OFFLINE=1 npx expo install expo-notifications`. Test jest: cu permisiune → upsert în `push_tokens`; fără permisiune → nimic. → FAIL, implementare → PASS. Commit.
 
 ### Task 6: Aplicația — chat
 **Files:** Create `app/app/chat/[taskId].tsx`, `app/lib/chat.ts`; Modify `app/app/(tabs)/messages.tsx` (lista conversațiilor: task-urile mele cu prestator, ultimul mesaj), `app/app/task/[id].tsx` (buton „Mesaje”), `app/app/_layout.tsx`.
-- [ ] Teste jest: trimite text → insert cu `task_id`, `sender_id`, `body`; câmp gol → nimic; pe task `paid_out` câmpul lipsește și apare „Conversația s-a încheiat”. → FAIL, implementare → PASS. Commit.
+- [x] Teste jest: trimite text → insert cu `task_id`, `sender_id`, `body`; câmp gol → nimic; pe task `paid_out` câmpul lipsește și apare „Conversația s-a încheiat”. → FAIL, implementare → PASS. Commit.
 
 ### Task 7: Aplicația — recenzii, profil public, insigne, SOS, distribuie
 **Files:** Create `app/app/user/[id].tsx` (profil public), `app/components/ReviewForm.tsx`, `app/components/Badges.tsx`; Modify `app/app/task/[id].tsx` (formular de notă după `done`/`paid_out` dacă n-am notat, link la profilul celeilalte părți, SOS + Distribuie cât e `accepted`), `app/app/(tabs)/profile.tsx` (nota și insignele mele, link „Profilul meu public”).
-- [ ] Teste jest: formularul nu trimite fără stele, trimite `{task_id, author_id, stars, body}`; profilul public afișează nota, insignele și recenziile primite de la `rpc('public_profile')`. → FAIL, implementare → PASS; `npx tsc --noEmit` curat. Commit.
+- [x] Teste jest: formularul nu trimite fără stele, trimite `{task_id, author_id, stars, body}`; profilul public afișează nota, insignele și recenziile primite de la `rpc('public_profile')`. → FAIL, implementare → PASS; `npx tsc --noEmit` curat. Commit.
 
 ### Task 8: Verificare și predare
-- [ ] `./scripts/test-db.sh`, `cd supabase/functions && deno task test`, `cd app && npx jest && npx tsc --noEmit` → toate PASS.
-- [ ] README + `docs/beta-checklist.md`: secretul pentru `send-push`, cum se testează notificările pe telefon (Expo Go nu mai primește push pe Android: build de dezvoltare), cum se bifează cazierul.
+- [x] `./scripts/test-db.sh`, `cd supabase/functions && deno task test`, `cd app && npx jest && npx tsc --noEmit` → toate PASS.
+- [x] README + `docs/beta-checklist.md`: secretul pentru `send-push`, cum se testează notificările pe telefon (Expo Go nu mai primește push pe Android: build de dezvoltare), cum se bifează cazierul.
 - [ ] PR către `main`.
