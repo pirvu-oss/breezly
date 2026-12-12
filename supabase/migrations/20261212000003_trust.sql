@@ -51,9 +51,9 @@ create policy reviews_insert on public.reviews for insert to authenticated with 
 -- "Ion I." from the profile name, or the legal name a provider gave at onboarding.
 create function public.public_name(p_id uuid) returns text
 language sql stable security definer set search_path = '' as $$
-  select coalesce(nullif(btrim(split_part(n, ' ', 1) || ' ' || coalesce(left(nullif(split_part(n, ' ', 2), ''), 1) || '.', '')), ''), 'Vecin')
+  select coalesce((select nullif(btrim(split_part(n, ' ', 1) || ' ' || coalesce(left(nullif(split_part(n, ' ', 2), ''), 1) || '.', '')), '')
   from (select btrim(coalesce(p.full_name, x.legal_name, '')) as n
-        from public.profiles p left join public.provider_tax_info x on x.user_id = p.id where p.id = p_id) s
+        from public.profiles p left join public.provider_tax_info x on x.user_id = p.id where p.id = p_id) s), 'Vecin')
 $$;
 
 -- Only public fields: never phone, full name, address or tax data.
