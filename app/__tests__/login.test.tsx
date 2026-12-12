@@ -3,11 +3,16 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 const mockSignIn = jest.fn((_a?: unknown) => Promise.resolve({ error: null }));
 const mockVerify = jest.fn((_a?: unknown) => Promise.resolve({ error: null }));
 const mockSignUp = jest.fn((_a?: unknown) => Promise.resolve({ data: { session: {} }, error: null as null | { code: string } }));
+const mockOAuth = jest.fn((_a?: unknown) => Promise.resolve({ data: { url: 'https://x.supabase.co/auth/v1/authorize?provider=google' }, error: null }));
+const mockSetSession = jest.fn((_a?: unknown) => Promise.resolve({ error: null }));
+const mockOpen = jest.fn((_u: string, _r: string) => Promise.resolve({ type: 'success', url: 'beezly://auth#access_token=AT&refresh_token=RT' } as { type: string; url?: string }));
+jest.mock('expo-web-browser', () => ({ openAuthSessionAsync: (u: string, r: string) => mockOpen(u, r) }));
+jest.mock('expo-linking', () => ({ createURL: (p: string) => `beezly://${p}` }));
 const mockPassword = jest.fn((_a?: unknown) => Promise.resolve({ error: null as null | { code: string } }));
 jest.mock('@/lib/supabase', () => ({
   supabase: { auth: {
     signInWithOtp: (a: unknown) => mockSignIn(a), verifyOtp: (a: unknown) => mockVerify(a),
-    signUp: (a: unknown) => mockSignUp(a), signInWithPassword: (a: unknown) => mockPassword(a),
+    signUp: (a: unknown) => mockSignUp(a), signInWithOAuth: (a: unknown) => mockOAuth(a), setSession: (a: unknown) => mockSetSession(a), signInWithPassword: (a: unknown) => mockPassword(a),
   } },
 }));
 
@@ -56,6 +61,27 @@ describe('Login', () => {
     await fireEvent.press(screen.getByText('Creează contul'));
     expect(await screen.findByText(msg)).toBeTruthy();
     expect(mockSignUp).not.toHaveBeenCalled();
+  });
+
+  it('signs in with Google through the browser and keeps the returned session', async () => {
+    await render(<Login />);
+    await fireEvent.press(screen.getByText('Continuă cu Google'));
+    await act(async () => {});
+    expect(mockOAuth).toHaveBeenCalledWith({ provider: 'google', options: { redirectTo: 'beezly://auth', skipBrowserRedirect: true } });
+    expect(mockOpen).toHaveBeenCalledWith('https://x.supabase.co/auth/v1/authorize?provider=google', 'beezly://auth');
+    expect(mockSetSession).toHaveBeenCalledWith({ access_token: 'AT', refresh_token: 'RT' });
+  });
+
+  it('says nothing when the person closes the browser, and errors when tokens are missing', async () => {
+    mockOpen.mockResolvedValueOnce({ type: 'cancel' });
+    await render(<Login />);
+    await fireEvent.press(screen.getByText('Continuă cu Apple'));
+    await act(async () => {});
+    expect(screen.queryByRole('alert')).toBeNull();
+    mockOpen.mockResolvedValueOnce({ type: 'success', url: 'beezly://auth#error=access_denied' });
+    await fireEvent.press(screen.getByText('Continuă cu Facebook'));
+    expect(await screen.findByText('Conectarea nu a reușit. Încearcă din nou.')).toBeTruthy();
+    expect(mockSetSession).not.toHaveBeenCalled();
   });
 
   it('still offers SMS sign-in: rejects a bad phone, sends to +407xx…', async () => {

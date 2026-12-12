@@ -1,5 +1,7 @@
 import { useState } from 'react';
+import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { BeeMark } from '@/components/Hex';
 import { Body, Button, ErrorText, Field, H1 } from '@/components/ui';
@@ -10,6 +12,25 @@ import { theme } from '@/lib/theme';
 type Mode = 'login' | 'signup' | 'sms';
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD = 8;
+const SOCIAL = [
+  { provider: 'google', label: 'Continuă cu Google' },
+  { provider: 'apple', label: 'Continuă cu Apple' },
+  { provider: 'facebook', label: 'Continuă cu Facebook' },
+] as const;
+
+/** Supabase OAuth in the system browser; tokens come back in the beezly:// redirect's #fragment. */
+async function socialSignIn(provider: (typeof SOCIAL)[number]['provider']): Promise<string | null> {
+  const redirectTo = Linking.createURL('auth');
+  const { data, error } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo, skipBrowserRedirect: true } });
+  if (error || !data?.url) return 'Nu am putut porni conectarea. Încearcă din nou.';
+  const res = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
+  if (res.type !== 'success') return null; // closed by the user
+  const p = new URLSearchParams(res.url.split('#')[1] ?? res.url.split('?')[1] ?? '');
+  const access_token = p.get('access_token'), refresh_token = p.get('refresh_token');
+  if (!access_token || !refresh_token) return 'Conectarea nu a reușit. Încearcă din nou.';
+  const { error: e } = await supabase.auth.setSession({ access_token, refresh_token });
+  return e ? 'Conectarea nu a reușit. Încearcă din nou.' : null;
+}
 
 export default function Login() {
   const [mode, setMode] = useState<Mode>('login');
@@ -69,6 +90,13 @@ export default function Login() {
     const { error } = await supabase.auth.verifyOtp({ phone: sentTo, token: code, type: 'sms' });
     setBusy(false);
     if (error) setError('Cod greșit sau expirat');
+  }
+
+  async function social(provider: (typeof SOCIAL)[number]['provider']) {
+    setError(''); setBusy(true);
+    const msg = await socialSignIn(provider);
+    setBusy(false);
+    if (msg) setError(msg);
   }
 
   const emailField = <Field label="Email" value={email} onChangeText={setEmail} keyboardType="email-address"
@@ -150,6 +178,16 @@ export default function Login() {
         )}
 
         <ErrorText>{error}</ErrorText>
+        {mode !== 'sms' && (
+          <>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 18, marginBottom: 6 }}>
+              <View style={{ flex: 1, height: 1, backgroundColor: theme.line }} />
+              <Text style={{ fontFamily: theme.font.bold, fontSize: 12, color: theme.muted }}>sau</Text>
+              <View style={{ flex: 1, height: 1, backgroundColor: theme.line }} />
+            </View>
+            {SOCIAL.map((x) => <Button key={x.provider} title={x.label} variant="ghost" disabled={busy} onPress={() => social(x.provider)} />)}
+          </>
+        )}
         <Text accessibilityRole="button" onPress={() => switchTo(mode === 'sms' ? 'login' : 'sms')}
           style={{ fontFamily: theme.font.bold, fontSize: 14, color: theme.ink, textAlign: 'center', marginTop: 14,
             textDecorationLine: 'underline' }}>
