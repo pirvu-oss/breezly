@@ -3,9 +3,12 @@ import * as ImagePicker from 'expo-image-picker';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Linking, ScrollView, Share, Text, View } from 'react-native';
+import { PrivatePhoto } from '@/components/PrivatePhoto';
+import { ReportButton } from '@/components/ReportButton';
 import { ReviewForm } from '@/components/ReviewForm';
 import { STATUS_RO, type TaskRow, when } from '@/components/TaskCard';
 import { Body, Button, Card, ErrorText, Field, H1 } from '@/components/ui';
+import { type Coords, currentCoords, mapsLink } from '@/lib/location';
 import { validateReceipt } from '@/lib/money';
 import { ensureStripe } from '@/lib/stripe';
 import { callFn, supabase } from '@/lib/supabase';
@@ -24,6 +27,8 @@ export default function TaskScreen() {
   const [dispute, setDispute] = useState<string | null>(null);
   const [other, setOther] = useState<{ id: string; name: string } | null>(null);
   const [reviewed, setReviewed] = useState(true);
+  const [disputePhotos, setDisputePhotos] = useState<string[]>([]);
+  const [sos, setSos] = useState<Coords | 'none' | null>(null);
 
   const load = useCallback(async () => {
     const { data: u } = await supabase.auth.getUser();
@@ -63,12 +68,42 @@ export default function TaskScreen() {
     await callFn('confirm-hold', { taskId: id });
   }, 'Plata e confirmată.');
 
-  async function pickReceipt() {
+  /** Camera, or the gallery when the camera is refused (not for check-in: that photo must be taken there). */
+  async function takePhoto(cameraOnly = false): Promise<string | null> {
     const perm = await ImagePicker.requestCameraPermissionsAsync();
+    if (!perm.granted && cameraOnly) { setError('Dă voie la cameră ca să faci poza de la sosire.'); return null; }
     const res = perm.granted
       ? await ImagePicker.launchCameraAsync({ quality: 0.6 })
       : await ImagePicker.launchImageLibraryAsync({ quality: 0.6, mediaTypes: ['images'] });
-    if (!res.canceled) setReceipt({ uri: res.assets[0].uri, amount: receipt?.amount ?? '' });
+    return res.canceled ? null : res.assets[0].uri;
+  }
+
+  async function upload(bucket: string, uri: string): Promise<string> {
+    const path = `${id}/${Date.now()}.jpg`;
+    const bytes = await (await fetch(uri)).arrayBuffer();
+    const up = await supabase.storage.from(bucket).upload(path, bytes, { contentType: 'image/jpeg' });
+    if (up.error) throw new Error('Nu am putut încărca poza.');
+    return path;
+  }
+
+  async function pickReceipt() {
+    const uri = await takePhoto();
+    if (uri) setReceipt({ uri, amount: receipt?.amount ?? '' });
+  }
+
+  async function checkIn() {
+    const uri = await takePhoto(true);
+    if (!uri) return;
+    act(async () => {
+      const { error } = await supabase.rpc('check_in', { p_task: id, p_path: await upload('checkins', uri) });
+      if (error) throw new Error(error.message);
+    }, 'Check-in făcut. Clientul știe că ai ajuns.');
+  }
+
+  /** 112 first; the GPS fix shows on screen as a backup (phones also send it to 112 by themselves). */
+  async function callSos() {
+    Linking.openURL('tel:112');
+    setSos((await currentCoords()) ?? 'none');
   }
 
   const markDone = () => act(async () => {
@@ -90,8 +125,10 @@ export default function TaskScreen() {
   const confirmDelivery = () => act(() => callFn('confirm-delivery', { taskId: id }), 'Mulțumim! Prestatorul își primește banii.');
   const openDispute = () => act(async () => {
     if (!dispute || dispute.trim().length < 10) throw new Error('Descrie problema în câteva cuvinte.');
-    await callFn('open-dispute', { taskId: id, text: dispute.trim() });
-    setDispute(null);
+    const photoPaths = [];
+    for (const uri of disputePhotos) photoPaths.push(await upload('disputes', uri));
+    await callFn('open-dispute', { taskId: id, text: dispute.trim(), photoPaths });
+    setDispute(null); setDisputePhotos([]);
   }, 'Am oprit plata. Te contactăm în curând.');
 
   if (!t) return <View style={{ flex: 1, backgroundColor: theme.cream }} />;
@@ -131,9 +168,28 @@ export default function TaskScreen() {
       {other && t.status === 'accepted' && (
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <View style={{ flex: 1 }}><Button title="Distribuie task-ul" variant="ghost" onPress={shareTask} /></View>
-          <View style={{ flex: 1 }}><Button title="🆘 SOS 112" variant="ink" onPress={() => Linking.openURL('tel:112')} /></View>
+          <View style={{ flex: 1 }}><Button title="🆘 SOS 112" variant="ink" onPress={callSos} /></View>
         </View>
       )}
+      {sos && (
+        <Card>
+          <Body>Spune la 112: {t.address}, Sector 3, București</Body>
+          <Body muted>{sos === 'none' ? 'Nu am putut afla locația GPS.' : `GPS: ${sos.lat.toFixed(5)}, ${sos.lng.toFixed(5)}`}</Body>
+          {sos !== 'none' && (
+            <Button title="Trimite locația unui apropiat" variant="ghost" onPress={() => Share.share({
+              message: `Am nevoie de ajutor. Sunt la un task Beezly: ${t.address}, Sector 3. Locația mea: ${mapsLink(sos)}` })} />
+          )}
+        </Card>
+      )}
+      {t.checked_in_at && (
+        <Card>
+          <Body>📸 {isProvider ? 'Ai făcut' : 'Prestatorul a făcut'} check-in la {new Date(t.checked_in_at).toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' })}</Body>
+          {isClient && t.checkin_path && <PrivatePhoto bucket="checkins" path={t.checkin_path} label="Poza de la sosire" />}
+        </Card>
+      )}
+      {t.status === 'open' && t.requested_provider_id && (isClient
+        ? <Body muted>Ai cerut ajutorul unui vecin anume. Dacă nu acceptă în 2 ore, task-ul devine public.</Body>
+        : t.requested_provider_id === me && <Body>Clientul ți-a cerut ție ajutorul. Ai 2 ore să accepți.</Body>)}
       {canReview && me && other && <ReviewForm taskId={t.id} me={me} otherName={other.name} onDone={() => setReviewed(true)} />}
 
       {!isClient && !isProvider && t.status === 'open' && <Button title="Accept" variant="ink" busy={busy} onPress={accept} />}
@@ -156,6 +212,7 @@ export default function TaskScreen() {
                 onChangeText={(v) => setReceipt({ uri: receipt?.uri ?? '', amount: v })} placeholder={`max. ${lei(t.budget_bani)}`} />
             </Card>
           )}
+          {!t.checked_in_at && <Button title="Am ajuns · check-in cu poză" variant="ghost" busy={busy} onPress={checkIn} />}
           <Button title="Gata" variant="ink" busy={busy} onPress={markDone} />
         </>
       )}
@@ -167,6 +224,10 @@ export default function TaskScreen() {
           {dispute === null ? <Button title="Reclamație" variant="ghost" onPress={() => setDispute('')} /> : (
             <>
               <Field label="Ce nu a fost în regulă?" value={dispute} onChangeText={setDispute} multiline />
+              {disputePhotos.length < 3 && (
+                <Button title={`Adaugă o poză (${disputePhotos.length}/3)`} variant="ghost"
+                  onPress={async () => { const uri = await takePhoto(); if (uri) setDisputePhotos([...disputePhotos, uri]); }} />
+              )}
               <Button title="Trimite reclamația" variant="ghost" busy={busy} onPress={openDispute} />
             </>
           )}
@@ -175,6 +236,11 @@ export default function TaskScreen() {
       {isProvider && t.status === 'done' && <Body muted>Primești manopera după confirmarea clientului sau în 48h.</Body>}
       {t.status === 'paid_out' && <Body>✓ Plătit. Mulțumim că faci parte din roi!</Body>}
       {t.status === 'disputed' && <Body>Reclamație deschisă. Plata e oprită până o rezolvăm.</Body>}
+      {t.status === 'refunded' && <Body>Banii au fost returnați pe cardul clientului.</Body>}
+      {t.dispute_note && ['paid_out', 'refunded'].includes(t.status) && (
+        <Card><Body muted>Decizia Beezly la reclamație</Body><Body>{t.dispute_note}</Body></Card>
+      )}
+      {!isClient && <ReportButton targetType="task" targetId={t.id} />}
 
       <ErrorText>{error}</ErrorText>
       {info ? <Body style={{ marginTop: 8 }}>{info}</Body> : null}

@@ -14,7 +14,7 @@ jest.mock('@/lib/supabase', () => ({
   },
 }));
 jest.mock('@/lib/stripe', () => ({ saveCard: jest.fn() }));
-jest.mock('expo-router', () => ({ router: { replace: jest.fn() } }));
+jest.mock('expo-router', () => ({ router: { replace: jest.fn() }, useLocalSearchParams: () => ({}) }));
 
 import NewTask from '@/app/task/new';
 import { WITHDRAWAL_TEXT } from '@/lib/legal';

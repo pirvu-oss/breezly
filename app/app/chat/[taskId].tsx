@@ -2,6 +2,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, type ScrollViewInstance, Text, TextInput, View } from 'react-native';
+import { ReportForm } from '@/components/ReportButton';
 import { Body, ErrorText } from '@/components/ui';
 import { CHAT_WRITABLE, loadMessages, type Message, onNewMessage, photoUrl, sendPhoto, sendText } from '@/lib/chat';
 import { supabase } from '@/lib/supabase';
@@ -23,6 +24,7 @@ export default function Chat() {
   const [msgs, setMsgs] = useState<Message[]>([]);
   const [text, setText] = useState('');
   const [error, setError] = useState('');
+  const [reporting, setReporting] = useState<number | null>(null);
   const scroll = useRef<ScrollViewInstance>(null);
 
   useEffect(() => {
@@ -71,12 +73,15 @@ export default function Chat() {
         {msgs.map((m) => {
           const mine = m.sender_id === me;
           return (
-            <View key={m.id} style={{ alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: '80%',
+            <Pressable key={m.id} onLongPress={mine ? undefined : () => setReporting(m.id)}
+              accessibilityHint={mine ? undefined : 'Apasă lung ca să raportezi mesajul'}
+              style={{ alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: '80%',
               backgroundColor: mine ? theme.honey : theme.white, borderRadius: 20, padding: m.image_path ? 6 : 12 }}>
               {m.image_path ? <Photo path={m.image_path} /> : <Text style={{ fontFamily: theme.font.medium, color: theme.ink, fontSize: 15 }}>{m.body}</Text>}
-            </View>
+            </Pressable>
           );
         })}
+        {reporting != null && <ReportForm targetType="message" targetId={String(reporting)} onClose={() => setReporting(null)} />}
       </ScrollView>
       <ErrorText>{error}</ErrorText>
       {task && !writable ? (

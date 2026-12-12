@@ -52,7 +52,13 @@
       [
         "expo-image-picker",
         {
-          "cameraPermission": "Beezly folosește camera ca să fotografiezi bonul."
+          "cameraPermission": "Beezly folosește camera pentru poza bonului și poza de la sosire."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Beezly îți arată locația când apeși SOS, ca s-o poți spune la 112 sau trimite unui apropiat."
         }
       ]
     ],

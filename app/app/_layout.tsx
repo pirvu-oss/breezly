@@ -28,7 +28,7 @@ export default function RootLayout() {
 
   useEffect(() => { if (error) throw error; }, [error]);
   useEffect(() => { if (ready) SplashScreen.hideAsync(); }, [ready]);
-  const inside = !!session && !!gate?.consented && !gate.deleting;
+  const inside = !!session && !!gate?.consented && !gate.deleting && gate.bannedReason == null;
   useEffect(() => {
     if (!inside) return;
     registerForPush();
@@ -40,6 +40,15 @@ export default function RootLayout() {
     return () => sub.remove();
   }, [inside, session?.user.id]);
   if (!ready) return null;
+
+  if (session && gate && gate.bannedReason != null) return (
+    <Screen style={{ justifyContent: 'center' }}>
+      <H1>Cont suspendat</H1>
+      {gate.bannedReason ? <Body>{gate.bannedReason}</Body> : null}
+      <Body muted>Poți contesta gratuit decizia în 6 luni, la support@beezly.ro. O analizează alt om din echipă decât cel care a decis.</Body>
+      <Button title="Ieși" variant="ink" onPress={() => supabase.auth.signOut()} />
+    </Screen>
+  );
 
   if (session && gate?.deleting) return (
     <Screen style={{ justifyContent: 'center' }}>
@@ -60,6 +69,8 @@ export default function RootLayout() {
           <Stack.Screen name="delete-account" options={{ title: 'Șterge contul' }} />
           <Stack.Screen name="chat/[taskId]" options={{ title: 'Mesaje' }} />
           <Stack.Screen name="user/[id]" options={{ title: 'Profil' }} />
+          <Stack.Screen name="admin/index" options={{ title: 'Panou admin' }} />
+          <Stack.Screen name="admin/dispute/[id]" options={{ title: 'Reclamație' }} />
         </Stack.Protected>
         <Stack.Protected guard={!!session && !inside}>
           <Stack.Screen name="consent" options={{ headerShown: false }} />

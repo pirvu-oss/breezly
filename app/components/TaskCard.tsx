@@ -6,11 +6,13 @@ export type TaskRow = {
   id: string; client_id: string; provider_id: string | null; category_id: string; description: string;
   address: string; scheduled_at: string; labor_bani: number; budget_bani: number; fee_bani: number;
   receipt_bani: number | null; status: string; done_at: string | null; categories?: { name_ro: string } | null;
+  checked_in_at?: string | null; checkin_path?: string | null; requested_provider_id?: string | null;
+  dispute_note?: string | null; dispute_resolution?: string | null;
 };
 
 export const STATUS_RO: Record<string, string> = {
   open: 'Deschis', needs_client_auth: 'Așteaptă confirmarea plății', accepted: 'Acceptat', done: 'Gata',
-  paid_out: 'Plătit', disputed: 'Reclamație', cancelled: 'Anulat', expired: 'Expirat',
+  paid_out: 'Plătit', disputed: 'Reclamație', cancelled: 'Anulat', expired: 'Expirat', refunded: 'Rambursat',
 };
 
 export const when = (iso: string) =>
