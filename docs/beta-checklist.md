@@ -40,3 +40,14 @@ from ledger_entries group by task_id;
 - [ ] Bon peste buget → „Suma de pe bon depășește bugetul.”, nimic încasat
 - [ ] Reclamație în 48h → nimic transferat la rularea `release-due`
 - [ ] Fără „Am primit”: după 30 min pleacă bonul, după 48h manopera (poți muta `done_at` în trecut ca să nu aștepți)
+
+## 4. Încredere: recenzii, chat, notificări
+- [ ] La prima intrare, telefonul cere voie pentru notificări; în `push_tokens` apare un rând
+- [ ] Clientul postează un task → prestatorul primește „Task nou în Sector 3”; apăsat, deschide task-ul
+- [ ] Prestatorul acceptă → clientul primește „Task acceptat”; pe task apare numele prestatorului și butonul Mesaje
+- [ ] Chat: text în ambele sensuri, apare live fără refresh; o poză se vede la celălalt; celălalt primește „Mesaj nou de la …” fără textul mesajului
+- [ ] Cât e Acceptat: „Distribuie task-ul” deschide meniul de share; „SOS 112” deschide apelul
+- [ ] Gata → clientul primește „Task gata”; după plată prestatorul primește „Bani primiți”
+- [ ] După Gata, amândoi văd formularul de notă; după trimitere dispare; a doua oară nu se poate
+- [ ] Profilul public (apasă pe nume): nota, task-urile, insignele, recenziile; nu apare telefonul
+- [ ] După Plătit, chatul se citește dar nu se mai scrie („Conversația s-a încheiat.”)

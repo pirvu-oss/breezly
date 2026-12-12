@@ -62,7 +62,8 @@ Edge Functions (`supabase secrets set ...` în producție, `supabase/functions/.
 | `STRIPE_WEBHOOK_SECRET` | `whsec_…` al endpoint-ului de webhook pentru contul Beezly (`setup_intent.succeeded`) |
 | `STRIPE_CONNECT_WEBHOOK_SECRET` | `whsec_…` al endpoint-ului Connect (`account.updated` de la conturile prestatorilor) |
 | `BETA_MANUAL_ID` | `true` în beta: webhook-ul Stripe nu atinge `id_verified`, îl pune adminul de mână |
-| `CRON_SECRET` | un șir lung aleator; doar cron-ul care îl trimite poate rula `release-due` |
+| `CRON_SECRET` | un șir lung aleator; doar cron-ul care îl trimite poate rula `release-due` și `send-push` |
+| `EXPO_ACCESS_TOKEN` | opțional; doar dacă activezi „Enhanced push security” în contul Expo |
 | `ONBOARD_RETURN_URL` | opțional; implicit `beezly://provider/onboard` |
 
 `SUPABASE_URL` și `SUPABASE_SERVICE_ROLE_KEY` le pune Supabase singur.
@@ -78,7 +79,7 @@ supabase secrets set STRIPE_SECRET_KEY=sk_test_... STRIPE_WEBHOOK_SECRET=whsec_.
 supabase functions deploy
 ```
 
-Apoi, o singură dată, în SQL Editor (pentru cron-ul la 5 minute):
+Apoi, o singură dată, în SQL Editor (pentru cron-uri și pentru notificările push):
 
 ```sql
 select vault.create_secret('https://<ref>.supabase.co', 'project_url');
@@ -97,6 +98,18 @@ update profiles set id_verified = true where phone = '407xxxxxxxx';
 
 Prestatorul vede task-uri și poate accepta doar când are și `id_verified` și `payouts_enabled` (vine de la Stripe).
 
+Insigna opțională „Cazier curat” (după ce omul îți arată cazierul; nu se cere nimănui):
+
+```sql
+update profiles set record_checked_at = now() where phone = '407xxxxxxxx';
+```
+
+## Notificări push
+
+Aplicația își înregistrează telefonul la intrare (`push_tokens`). Triggere în baza de date pun notificările într-o coadă (`notifications`): task nou în zonă, acceptat, confirmă plata, gata, reclamație, bon rambursat, bani primiți, task anulat, mesaj nou (fără textul mesajului). La fiecare rând nou, `pg_net` cheamă `send-push`, care le trimite prin Expo Push API; un cron la 1 minut prinde ce a rămas.
+
+Pe telefon ai nevoie de un **development build** (Expo Go nu mai primește push pe Android) și de un proiect EAS: `npx eas init` pune `extra.eas.projectId` în `app.json`. Pe Android mai trebuie configurat FCM (cheia de server în contul Expo), pe iOS cheia APNs se face automat la `eas build`.
+
 ## Ce face fiecare funcție
 
 | Funcție | Cine o cheamă | Ce face |
@@ -110,3 +123,4 @@ Prestatorul vede task-uri și poate accepta doar când are și `id_verified` și
 | `open-dispute` | clientul | în 48h de la „gata”: oprește plata manoperei |
 | `release-due` | cron, la 5 min | bon după 30 min, manoperă după 48h, reîncearcă transferurile eșuate, expiră blocările vechi |
 | `stripe-webhook` | Stripe | `account.updated`, `setup_intent.succeeded` |
+| `send-push` | baza de date (pg_net) + cron la 1 min | trimite coada de notificări prin Expo, șterge telefoanele dezactivate |

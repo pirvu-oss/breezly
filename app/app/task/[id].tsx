@@ -1,8 +1,9 @@
 import { handleNextAction } from '@stripe/stripe-react-native';
 import * as ImagePicker from 'expo-image-picker';
-import { Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { Linking, ScrollView, Share, Text, View } from 'react-native';
+import { ReviewForm } from '@/components/ReviewForm';
 import { STATUS_RO, type TaskRow, when } from '@/components/TaskCard';
 import { Body, Button, Card, ErrorText, Field, H1 } from '@/components/ui';
 import { validateReceipt } from '@/lib/money';
@@ -21,12 +22,24 @@ export default function TaskScreen() {
   const [busy, setBusy] = useState(false);
   const [receipt, setReceipt] = useState<{ uri: string; amount: string } | null>(null);
   const [dispute, setDispute] = useState<string | null>(null);
+  const [other, setOther] = useState<{ id: string; name: string } | null>(null);
+  const [reviewed, setReviewed] = useState(true);
 
   const load = useCallback(async () => {
     const { data: u } = await supabase.auth.getUser();
     setMe(u.user?.id ?? null);
     const { data } = await supabase.from('tasks').select('*, categories(name_ro, requires_receipt)').eq('id', id).maybeSingle();
     setT(data ? { ...data, requires_receipt: data.categories?.requires_receipt } : null);
+    const uid = u.user?.id;
+    if (data?.provider_id && uid && (uid === data.client_id || uid === data.provider_id)) {
+      const otherId = uid === data.client_id ? data.provider_id : data.client_id;
+      const [{ data: name }, { count }] = await Promise.all([
+        supabase.rpc('public_name', { p_id: otherId }),
+        supabase.from('reviews').select('task_id', { count: 'exact', head: true }).eq('task_id', id).eq('author_id', uid),
+      ]);
+      setOther({ id: otherId, name: name ?? '' });
+      setReviewed((count ?? 0) > 0);
+    }
   }, [id]);
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
@@ -85,6 +98,11 @@ export default function TaskScreen() {
   const isClient = t.client_id === me;
   const isProvider = t.provider_id === me;
   const capturedBani = t.labor_bani + t.fee_bani + (t.receipt_bani ?? 0);
+  const canReview = (isClient || isProvider) && !reviewed && ['done', 'paid_out'].includes(t.status)
+    && !!t.done_at && Date.now() - new Date(t.done_at).getTime() < 14 * 24 * 3600 * 1000;
+  const shareTask = () => Share.share({ message:
+    `Sunt la un task Beezly: ${t.description}\n📍 ${t.address}, Sector 3\n🕑 ${when(t.scheduled_at)}\n` +
+    `${isClient ? 'Prestator' : 'Client'}: ${other?.name ?? ''}` });
 
   return (
     <ScrollView style={{ backgroundColor: theme.cream }} contentContainerStyle={{ padding: 20, paddingBottom: 60 }}>
@@ -99,6 +117,24 @@ export default function TaskScreen() {
         {t.receipt_bani != null && <Body>🧾 Bon: {lei(t.receipt_bani)}</Body>}
         {isClient && ['done', 'paid_out', 'disputed'].includes(t.status) && <Body muted>Încasat de pe card: {lei(capturedBani)}</Body>}
       </Card>
+
+      {other && (
+        <Card>
+          <Body muted>{isClient ? 'Prestator' : 'Client'}</Body>
+          <Text accessibilityRole="link" onPress={() => router.push(`/user/${other.id}`)}
+            style={{ fontFamily: theme.font.black, fontSize: 18, color: theme.ink }}>{other.name} ›</Text>
+          {t.status !== 'cancelled' && t.status !== 'expired' && (
+            <Button title="💬 Mesaje" variant="ghost" onPress={() => router.push(`/chat/${t.id}`)} />
+          )}
+        </Card>
+      )}
+      {other && t.status === 'accepted' && (
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <View style={{ flex: 1 }}><Button title="Distribuie task-ul" variant="ghost" onPress={shareTask} /></View>
+          <View style={{ flex: 1 }}><Button title="🆘 SOS 112" variant="ink" onPress={() => Linking.openURL('tel:112')} /></View>
+        </View>
+      )}
+      {canReview && me && other && <ReviewForm taskId={t.id} me={me} otherName={other.name} onDone={() => setReviewed(true)} />}
 
       {!isClient && !isProvider && t.status === 'open' && <Button title="Accept" variant="ink" busy={busy} onPress={accept} />}
 
