@@ -4,8 +4,9 @@ import {
 import * as Notifications from 'expo-notifications';
 import { DefaultTheme, router, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import 'react-native-reanimated';
+import { BeeIntro } from '@/components/BeeIntro';
 import { Body, Button, H1, Screen } from '@/components/ui';
 import { useAccountGate } from '@/lib/account';
 import { registerForPush } from '@/lib/push';
@@ -22,6 +23,13 @@ const darkHeader = { headerStyle: { backgroundColor: theme.ink }, headerTintColo
 const navTheme = { ...DefaultTheme, colors: { ...DefaultTheme.colors, background: theme.cream, primary: theme.ink, card: theme.cream, text: theme.ink } };
 
 export default function RootLayout() {
+  const [ready, setReady] = useState(false);
+  const [intro, setIntro] = useState(true);
+  // The bee intro plays once per launch, over the first real screen, after fonts and session are known.
+  return <><App onReady={() => setReady(true)} />{ready && intro && <BeeIntro onDone={() => setIntro(false)} />}</>;
+}
+
+function App({ onReady }: { onReady: () => void }) {
   const [loaded, error] = useFonts({
     PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJakartaSans_700Bold, PlusJakartaSans_800ExtraBold,
   });
@@ -30,7 +38,7 @@ export default function RootLayout() {
   const ready = loaded && session !== undefined && (!session || gate !== undefined);
 
   useEffect(() => { if (error) throw error; }, [error]);
-  useEffect(() => { if (ready) SplashScreen.hideAsync(); }, [ready]);
+  useEffect(() => { if (ready) { onReady(); SplashScreen.hideAsync(); } }, [ready]);
   const inside = !!session && !!gate?.consented && !gate.deleting && gate.bannedReason == null;
   useEffect(() => {
     if (!inside) return;

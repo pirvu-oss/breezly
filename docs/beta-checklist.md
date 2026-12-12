@@ -12,7 +12,10 @@ Conturi de test (OTP-ul e mereu `123456` local): client `0700000001`, prestator 
 ## 1. Prestatorul
 - [ ] Prestatorul: Profil → Devino prestator → date fiscale → onboarding Stripe cu datele de test (IBAN `RO49AAAA1B31007593840000`, telefon `000 000 0000`, cod SMS `000000`)
 - [ ] În `profiles`: `payouts_enabled = true` a venit prin webhook
-- [ ] O singură dată: `update profiles set is_admin = true where phone = '40700000003';`
+- [ ] Supabase (proiectul real) → Authentication → Providers → Email: **Enable** pornit, **Confirm email** oprit (în beta nu cerem confirmarea pe email)
+- [ ] Cont nou cu email + telefon + parolă: intră direct la „Regulile roiului”; după bife ajungi pe Acasă; ieși și intri din nou cu email + parolă
+- [ ] La pornirea aplicației: albina zboară prin fagure și se așază, apoi apare ecranul; o atingere o sare
+- [ ] O singură dată: `update profiles set is_admin = true where id = (select id from auth.users where email = 'adresa-ta@exemplu.ro');` (sau `where phone = '+40700000003'` pentru cont creat cu email, `'40700000003'` pentru cont prin SMS)
 - [ ] Adminul (Profil → Panou admin → Prestatori) bifează „Identitate verificată” după apelul video → prestatorul primește „Ești verificat”
 
 ## 2. Fluxul de bani (Cumpărături)
