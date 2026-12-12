@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { router } from 'expo-router';
 import { KeyboardAvoidingView, Platform, Text } from 'react-native';
 import { Body, Button, ErrorText, Field, H1, Screen } from '@/components/ui';
 import { normalizeRoPhone } from '@/lib/phone';
@@ -55,7 +56,11 @@ export default function Login() {
         )}
         <ErrorText>{error}</ErrorText>
         <Body muted style={{ marginTop: 24, fontSize: 12, color: theme.muted }}>
-          Continuând, accepți Termenii și Politica de confidențialitate Beezly.
+          Continuând, vei accepta{' '}
+          <Text accessibilityRole="link" style={{ textDecorationLine: 'underline' }} onPress={() => router.push('/legal/termeni')}>Termenii</Text>
+          {' și '}
+          <Text accessibilityRole="link" style={{ textDecorationLine: 'underline' }} onPress={() => router.push('/legal/confidentialitate')}>Politica de confidențialitate</Text>
+          {' Beezly.'}
         </Body>
       </Screen>
     </KeyboardAvoidingView>

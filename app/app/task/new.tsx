@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Body, Button, Card, ErrorText, Field, H1 } from '@/components/ui';
+import { Body, Button, Card, Check, ErrorText, Field, H1 } from '@/components/ui';
+import { WITHDRAWAL_TEXT, WITHDRAWAL_VERSION } from '@/lib/legal';
 import { feeFor, holdAmount, MAX_LEAD_MS, validateTask } from '@/lib/money';
 import { saveCard } from '@/lib/stripe';
 import { supabase } from '@/lib/supabase';
@@ -36,6 +37,7 @@ export default function NewTask() {
   const [address, setAddress] = useState('');
   const [labor, setLabor] = useState('');
   const [budget, setBudget] = useState('');
+  const [withdrawal, setWithdrawal] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -67,6 +69,7 @@ export default function NewTask() {
     const err = Number.isNaN(laborBani) || Number.isNaN(budgetBani) ? 'Scrie suma în lei, de exemplu 50 sau 49,50.'
       : validateTask({ laborBani, budgetBani, categoryRequiresReceipt: !!cat?.requires_receipt, scheduledAt: scheduledAt!, now: new Date() });
     if (err) return setError(err);
+    if (!withdrawal) return setError('Bifează acordul privind dreptul de retragere.');
     setError(''); setBusy(true);
     try {
       const { data: u } = await supabase.auth.getUser();
@@ -75,6 +78,7 @@ export default function NewTask() {
       const { data, error } = await supabase.from('tasks').insert({
         client_id: u.user!.id, category_id: cat!.id, description: description.trim(), address: address.trim(),
         scheduled_at: scheduledAt!.toISOString(), labor_bani: laborBani, budget_bani: budgetBani, fee_bani: feeFor(laborBani),
+        withdrawal_consent_version: WITHDRAWAL_VERSION,
       }).select('id').single();
       if (error) throw new Error(error.message);
       router.replace(`/task/${data.id}`);
@@ -124,11 +128,12 @@ export default function NewTask() {
             </Card>
           )}
           <Card style={{ opacity: 0.6 }}><Body>☐ Protecție task ~2 lei · în curând</Body></Card>
+          <Check label={WITHDRAWAL_TEXT} checked={withdrawal} onToggle={() => setWithdrawal(!withdrawal)} />
         </>
       )}
       <ErrorText>{error}</ErrorText>
       {step < 3 ? <Button title="Mai departe" variant="ink" onPress={next} />
-        : <Button title="Postează task-ul" variant="honey" busy={busy} onPress={post} />}
+        : <Button title="Postează task-ul" variant="honey" busy={busy} disabled={!withdrawal} onPress={post} />}
       {step > 1 && <Button title="Înapoi" variant="ghost" onPress={() => { setError(''); setStep(step - 1); }} />}
     </ScrollView>
   );

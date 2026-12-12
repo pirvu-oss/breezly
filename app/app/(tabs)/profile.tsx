@@ -23,7 +23,9 @@ export default function ProfileTab() {
       {!(p?.id_verified && p.payouts_enabled) && (
         <Button title={p?.is_provider ? 'Continuă verificarea' : 'Devino prestator'} variant="ink" onPress={() => router.push('/provider/onboard')} />
       )}
+      <Button title="Documente legale" variant="ghost" onPress={() => router.push('/legal')} />
       <Button title="Ieși din cont" variant="ghost" onPress={() => supabase.auth.signOut()} />
+      <Button title="Șterge contul" variant="ghost" onPress={() => router.push('/delete-account')} />
     </Screen>
   );
 }
