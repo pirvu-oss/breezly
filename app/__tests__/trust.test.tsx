@@ -47,18 +47,18 @@ describe('ReviewForm', () => {
 describe('Public profile', () => {
   it('shows rating, badges and reviews', async () => {
     await render(<UserProfile />);
-    expect(await screen.findByText('4,8')).toBeTruthy();
-    expect(screen.getByText('12 recenzii')).toBeTruthy();
-    expect(screen.getByText('🐝 Albină harnică')).toBeTruthy();
-    expect(screen.getByText('🪪 Identitate verificată')).toBeTruthy();
+    expect(await screen.findByText('4,8 ★')).toBeTruthy();
+    expect(screen.getByText('Notă · 12 recenzii')).toBeTruthy();
+    expect(screen.getByText('Albină harnică')).toBeTruthy();
+    expect(screen.getByText('Identitate verificată')).toBeTruthy();
     expect(screen.getByText('Punctual și atent')).toBeTruthy();
   });
 
   it('shows % on time and asks this provider for help', async () => {
     await render(<UserProfile />);
     expect(await screen.findByText('92%')).toBeTruthy();
-    expect(screen.getByText('la timp')).toBeTruthy();
-    await fireEvent.press(await screen.findByText('Cere ajutor de la Ion I.'));
+    expect(screen.getByText('La timp')).toBeTruthy();
+    await fireEvent.press(await screen.findByText('Cere ajutor →'));
     expect(mockPush).toHaveBeenCalledWith('/task/new?provider=p1');
   });
 });

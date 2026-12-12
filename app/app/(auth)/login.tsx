@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { router } from 'expo-router';
-import { KeyboardAvoidingView, Platform, Text } from 'react-native';
+import { KeyboardAvoidingView, Platform, Text, View } from 'react-native';
+import { BeeMark } from '@/components/Hex';
 import { Body, Button, ErrorText, Field, H1, Screen } from '@/components/ui';
 import { normalizeRoPhone } from '@/lib/phone';
 import { supabase } from '@/lib/supabase';
@@ -35,7 +36,13 @@ export default function Login() {
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Screen style={{ justifyContent: 'center' }}>
-        <Text style={{ fontSize: 48, marginBottom: 8 }}>🐝</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 28 }}>
+          <BeeMark size={64} />
+          <View>
+            <Text style={{ fontFamily: theme.font.black, fontSize: 36, letterSpacing: -1, color: theme.ink, lineHeight: 38 }}>beezly</Text>
+            <Text style={{ fontFamily: theme.font.bold, fontSize: 13, color: theme.muted }}>roi de vecini harnici</Text>
+          </View>
+        </View>
         <H1>Bine ai venit în roi</H1>
         <Body muted style={{ marginBottom: 24 }}>
           {sentTo ? `Ți-am trimis un cod prin SMS la ${sentTo}.` : 'Intră cu numărul de telefon. Îți trimitem un cod prin SMS.'}
