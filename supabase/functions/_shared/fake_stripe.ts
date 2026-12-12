@@ -28,6 +28,10 @@ export function fakeStripe(over: Record<string, (...a: any[]) => unknown> = {}) 
       create: rec("transfers.create", (p: { amount: number }) => ({ id: `tr_${++n}`, amount: p.amount })),
       list: rec("transfers.list", () => ({ data: [] })),
     },
+    refunds: {
+      create: rec("refunds.create", (p: { amount: number }) => ({ id: `re_${++n}`, amount: p.amount, status: "succeeded" })),
+      list: rec("refunds.list", () => ({ data: [] })),
+    },
   };
   return { stripe: stripe as unknown as Stripe, calls, count: (m: string) => calls.filter((c) => c.method === m).length };
 }

@@ -114,3 +114,23 @@ Deno.test("review #2: DB failure after the hold -> PI cancelled", async () => {
   await assertRejects(() => acceptTask("p1", { taskId: "t1" }, deps), HttpError);
   assertEquals(calls.filter((c) => c.method === "paymentIntents.cancel").length, 1);
 });
+
+Deno.test("direct request: another provider can't take it for 2h, the asked one can", async () => {
+  const { db, count, deps } = setup();
+  db.addTask({ id: "t2", requested_provider_id: "p1", created_at: "2026-12-11T11:00:00Z" });
+  const e = await assertRejects(() => acceptTask("p2", { taskId: "t2" }, deps), HttpError);
+  assertEquals([e.status, count("paymentIntents.create")], [409, 0]);
+  assertEquals(await acceptTask("p1", { taskId: "t2" }, deps), { status: "accepted" });
+});
+
+Deno.test("direct request older than 2h is open to everyone", async () => {
+  const { deps } = setup();
+  deps.db.addTask({ id: "t2", requested_provider_id: "p1", created_at: "2026-12-11T09:59:00Z" });
+  assertEquals(await acceptTask("p2", { taskId: "t2" }, deps), { status: "accepted" });
+});
+
+Deno.test("a suspended provider can't accept", async () => {
+  const { db, deps } = setup();
+  db.profiles.get("p1")!.banned_at = "2026-12-10T00:00:00Z";
+  assertEquals((await assertRejects(() => acceptTask("p1", { taskId: "t1" }, deps), HttpError)).status, 403);
+});

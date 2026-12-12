@@ -14,7 +14,7 @@ export class FakeRepo implements Repo {
   addProfile(p: Partial<Profile> & { id: string }) {
     this.profiles.set(p.id, {
       is_provider: false, is_admin: false, id_verified: false, stripe_account_id: null, payouts_enabled: false,
-      stripe_customer_id: null, default_payment_method: null, ...p,
+      stripe_customer_id: null, default_payment_method: null, banned_at: null, ...p,
     });
   }
   addTask(t: Partial<Task> & { id: string }) {
@@ -23,7 +23,9 @@ export class FakeRepo implements Repo {
       client_id: "client", provider_id: null, category_id: "assembly", labor_bani: labor, budget_bani: 0,
       fee_bani: Math.round(labor * 8 / 100), receipt_bani: null, receipt_path: null, status: "open",
       payment_intent_id: null, charge_id: null, dispute_text: null, accepted_at: null, done_at: null,
-      receipt_released_at: null, labor_released_at: null, ...t,
+      receipt_released_at: null, labor_released_at: null, dispute_photos: [], dispute_resolution: null,
+      dispute_refund_bani: null, dispute_note: null, dispute_resolved_at: null, requested_provider_id: null,
+      created_at: "2026-12-11T00:00:00.000Z", ...t,
     });
   }
 
