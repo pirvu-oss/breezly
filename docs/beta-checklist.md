@@ -13,6 +13,11 @@ Conturi de test (OTP-ul e mereu `123456` local): client `0700000001`, prestator 
 - [ ] Prestatorul: Profil → Devino prestator → date fiscale → onboarding Stripe cu datele de test (IBAN `RO49AAAA1B31007593840000`, telefon `000 000 0000`, cod SMS `000000`)
 - [ ] În `profiles`: `payouts_enabled = true` a venit prin webhook
 - [ ] Supabase (proiectul real) → Authentication → Providers → Email: **Enable** pornit, **Confirm email** oprit (în beta nu cerem confirmarea pe email)
+- [ ] Supabase → Authentication → URL Configuration → Redirect URLs: adaugă `beezly://**` (și `exp://**` pentru Expo Go)
+- [ ] Google: Google Cloud Console → APIs & Services → Credentials → OAuth client „Web application”, redirect `https://<proiect>.supabase.co/auth/v1/callback`; ID + secret în Supabase → Providers → Google
+- [ ] Apple: developer.apple.com → Identifiers → Services ID cu „Sign in with Apple”, același callback; cheie .p8 → Supabase → Providers → Apple (generează secretul acolo)
+- [ ] Facebook: developers.facebook.com → aplicație nouă „Facebook Login”, același callback; App ID + secret în Supabase → Providers → Facebook
+- [ ] Pe telefon: „Continuă cu Google / Apple / Facebook” deschide browserul, alegi contul, revii în aplicație la „Regulile roiului”
 - [ ] Cont nou cu email + telefon + parolă: intră direct la „Regulile roiului”; după bife ajungi pe Acasă; ieși și intri din nou cu email + parolă
 - [ ] La pornirea aplicației: albina zboară prin fagure și se așază, apoi apare ecranul; o atingere o sare
 - [ ] O singură dată: `update profiles set is_admin = true where id = (select id from auth.users where email = 'adresa-ta@exemplu.ro');` (sau `where phone = '+40700000003'` pentru cont creat cu email, `'40700000003'` pentru cont prin SMS)
