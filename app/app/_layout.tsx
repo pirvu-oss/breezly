@@ -1,12 +1,14 @@
 import {
   PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJakartaSans_700Bold, PlusJakartaSans_800ExtraBold, useFonts,
 } from '@expo-google-fonts/plus-jakarta-sans';
-import { DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import * as Notifications from 'expo-notifications';
+import { DefaultTheme, router, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import 'react-native-reanimated';
 import { Body, Button, H1, Screen } from '@/components/ui';
 import { useAccountGate } from '@/lib/account';
+import { registerForPush } from '@/lib/push';
 import { supabase, useSession } from '@/lib/supabase';
 import { theme } from '@/lib/theme';
 
@@ -26,6 +28,17 @@ export default function RootLayout() {
 
   useEffect(() => { if (error) throw error; }, [error]);
   useEffect(() => { if (ready) SplashScreen.hideAsync(); }, [ready]);
+  const inside = !!session && !!gate?.consented && !gate.deleting;
+  useEffect(() => {
+    if (!inside) return;
+    registerForPush();
+    // Tapping a push opens the screen it is about (task or chat).
+    const sub = Notifications.addNotificationResponseReceivedListener((r) => {
+      const url = r.notification.request.content.data?.url;
+      if (typeof url === 'string' && url.startsWith('/')) router.push(url as never);
+    });
+    return () => sub.remove();
+  }, [inside, session?.user.id]);
   if (!ready) return null;
 
   if (session && gate?.deleting) return (
@@ -35,7 +48,6 @@ export default function RootLayout() {
       <Button title="Ieși" variant="ink" onPress={() => supabase.auth.signOut()} />
     </Screen>
   );
-  const inside = !!session && !!gate?.consented;
 
   return (
     <ThemeProvider value={navTheme}>
@@ -46,6 +58,8 @@ export default function RootLayout() {
           <Stack.Screen name="task/[id]" options={{ title: 'Task' }} />
           <Stack.Screen name="provider/onboard" options={{ title: 'Devino prestator' }} />
           <Stack.Screen name="delete-account" options={{ title: 'Șterge contul' }} />
+          <Stack.Screen name="chat/[taskId]" options={{ title: 'Mesaje' }} />
+          <Stack.Screen name="user/[id]" options={{ title: 'Profil' }} />
         </Stack.Protected>
         <Stack.Protected guard={!!session && !inside}>
           <Stack.Screen name="consent" options={{ headerShown: false }} />
