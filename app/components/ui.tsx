@@ -40,6 +40,16 @@ export function ErrorText({ children }: { children: React.ReactNode }) {
   return children ? <Text accessibilityRole="alert" style={s.error}>{children}</Text> : null;
 }
 
+export function Check({ label, checked, onToggle }: { label: string; checked: boolean; onToggle: () => void }) {
+  return (
+    <Pressable accessibilityRole="checkbox" accessibilityLabel={label} accessibilityState={{ checked }} onPress={onToggle}
+      style={s.check}>
+      <View style={[s.box, checked && { backgroundColor: theme.ink }]}>{checked && <Text style={s.tick}>✓</Text>}</View>
+      <Text style={[s.body, { flex: 1, fontSize: 13, lineHeight: 19 }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
 export function Card({ style, ...p }: ViewProps) {
   return <View style={[s.card, style]} {...p} />;
 }
@@ -53,5 +63,8 @@ const s = StyleSheet.create({
   btn: { borderRadius: theme.radius.pill, paddingVertical: 16, alignItems: 'center', marginTop: 8 },
   btnText: { fontFamily: theme.font.black, fontSize: 16 },
   error: { fontFamily: theme.font.medium, color: theme.danger, marginTop: 8 },
+  check: { flexDirection: 'row', gap: 12, alignItems: 'flex-start', marginVertical: 8 },
+  box: { width: 24, height: 24, borderRadius: 7, borderWidth: 2, borderColor: theme.ink, alignItems: 'center', justifyContent: 'center' },
+  tick: { color: theme.honey, fontFamily: theme.font.black, fontSize: 14 },
   card: { backgroundColor: theme.white, borderRadius: theme.radius.card, padding: 16, marginBottom: 12 },
 });
