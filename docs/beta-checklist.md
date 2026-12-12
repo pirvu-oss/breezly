@@ -12,7 +12,8 @@ Conturi de test (OTP-ul e mereu `123456` local): client `0700000001`, prestator 
 ## 1. Prestatorul
 - [ ] Prestatorul: Profil → Devino prestator → date fiscale → onboarding Stripe cu datele de test (IBAN `RO49AAAA1B31007593840000`, telefon `000 000 0000`, cod SMS `000000`)
 - [ ] În `profiles`: `payouts_enabled = true` a venit prin webhook
-- [ ] Adminul îl verifică după apelul video: `update profiles set id_verified = true where phone = '40700000002';`
+- [ ] O singură dată: `update profiles set is_admin = true where phone = '40700000003';`
+- [ ] Adminul (Profil → Panou admin → Prestatori) bifează „Identitate verificată” după apelul video → prestatorul primește „Ești verificat”
 
 ## 2. Fluxul de bani (Cumpărături)
 - [ ] Clientul postează: Cumpărături, manoperă 30 lei, buget 200 lei, card `4242 4242 4242 4242`
@@ -27,8 +28,9 @@ select task_id,
   sum(amount_bani) filter (where kind = 'fee') as fee,
   sum(amount_bani) filter (where kind = 'receipt_transfer') as receipt,
   sum(amount_bani) filter (where kind = 'labor_transfer') as labor,
+  sum(amount_bani) filter (where kind = 'refund') as refund,
   sum(amount_bani) filter (where kind = 'capture')
-    = coalesce(sum(amount_bani) filter (where kind in ('fee', 'receipt_transfer', 'labor_transfer')), 0) as ok
+    = coalesce(sum(amount_bani) filter (where kind in ('fee', 'receipt_transfer', 'labor_transfer', 'refund')), 0) as ok
 from ledger_entries group by task_id;
 ```
 
@@ -51,3 +53,19 @@ from ledger_entries group by task_id;
 - [ ] După Gata, amândoi văd formularul de notă; după trimitere dispare; a doua oară nu se poate
 - [ ] Profilul public (apasă pe nume): nota, task-urile, insignele, recenziile; nu apare telefonul
 - [ ] După Plătit, chatul se citește dar nu se mai scrie („Conversația s-a încheiat.”)
+
+## 5. Admin, reclamații, raportări, DAC7
+- [ ] Reclamație cu 2 poze pe un task de Cumpărături (manoperă 30, bon 187,50) înainte să plece bonul → adminul vede pozele, bonul și conversația
+- [ ] **Rambursare parțială** 10 lei → Stripe: refund **10,80 lei**, transferuri **187,50** și **20,00 lei**; amândoi primesc „Reclamația a fost rezolvată” cu motivarea; interogarea de evidență de mai sus dă `ok = true`
+- [ ] Altă reclamație, **rambursare totală** înainte să plece bonul → refund **219,90 lei**, niciun transfer, task „Rambursat”
+- [ ] Altă reclamație, **plată integrală** → transferurile pleacă, task „Plătit”
+- [ ] Apasă „Aplică decizia” de două ori repede → un singur refund în Stripe
+- [ ] Raportează: o recenzie (din profilul public), un mesaj (apăsare lungă în chat), un profil, un task → apar în Panou admin → Raportări
+- [ ] „Ascunde recenzia” → dispare din profil și din notă; autorul și cel care a raportat primesc notificare
+- [ ] „Suspendă autorul” → la următoarea deschidere vede „Cont suspendat” cu motivul; nu mai vede task-uri, nu mai scrie în chat
+- [ ] Ridică suspendarea din SQL (vezi README) → intră din nou
+- [ ] Check-in: prestatorul apasă „Am ajuns” cu cel mult 2h înainte → poză → clientul primește „Prestatorul a ajuns” și vede poza; pe profilul public apare „% la timp”
+- [ ] Cere ajutor: clientul deschide profilul prestatorului → „Cere ajutor de la …” → postează; doar acel prestator primește notificarea și vede task-ul; alt prestator îl vede abia după 2h (poți muta `created_at` în trecut)
+- [ ] SOS: se deschide apelul la 112 și pe ecran apar adresa și coordonatele GPS; „Trimite locația unui apropiat” deschide share cu link Google Maps
+- [ ] DAC7: Panou admin → DAC7 → anul și trimestrul curent → CSV-ul are prestatorul cu venitul = manopera plătită (fără bon)
+- [ ] Profil → Descarcă datele mele → JSON cu profilul, task-urile, mesajele, recenziile
