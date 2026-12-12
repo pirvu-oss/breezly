@@ -1,6 +1,6 @@
 import { loadTask } from "../_shared/hold.ts";
 import { HttpError } from "../_shared/http.ts";
-import { feeFor } from "../_shared/money.ts";
+import { disputeSplit } from "../_shared/money.ts";
 import { type PayDeps, release } from "../_shared/payouts.ts";
 import type { Task } from "../_shared/types.ts";
 
@@ -38,13 +38,13 @@ export async function resolveDispute(adminId: string, input: ResolveInput, d: Pa
     t = r;
   }
 
-  const refundLabor = t.dispute_refund_bani ?? 0;
-  const receiptBack = t.dispute_resolution === "refund" && !t.receipt_released_at ? t.receipt_bani ?? 0 : 0;
-  const feeBack = Math.min(t.fee_bani, feeFor(refundLabor));
-  if (refundLabor + receiptBack > 0) await refund(t, d, refundLabor + feeBack + receiptBack, feeBack);
-  if (!receiptBack) await release(t, d, "receipt", t.receipt_bani ?? 0, ["disputed"]);
-  if (t.labor_bani > refundLabor) {
-    await release(t, d, "labor", t.labor_bani - refundLabor, ["disputed"]);
+  const split = disputeSplit({
+    laborBani: t.labor_bani, feeBani: t.fee_bani, receiptBani: t.receipt_bani ?? 0, receiptPaid: !!t.receipt_released_at,
+  }, t.dispute_refund_bani ?? 0);
+  if (split.refund > 0) await refund(t, d, split.refund, split.feeBack);
+  if (!split.receiptBack) await release(t, d, "receipt", t.receipt_bani ?? 0, ["disputed"]);
+  if (split.laborToProvider > 0) {
+    await release(t, d, "labor", split.laborToProvider, ["disputed"]);
     return { status: "paid_out" as const };
   }
   await d.db.updateTask(t.id, { status: "refunded" }, ["disputed"]);

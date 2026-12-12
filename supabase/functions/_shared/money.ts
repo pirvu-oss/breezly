@@ -36,3 +36,20 @@ export function validateReceipt(receiptBani: number, budgetBani: number): string
   if (receiptBani > budgetBani) return "Suma de pe bon depășește bugetul.";
   return null;
 }
+
+/**
+ * Who gets what when the admin settles a dispute. refundLaborBani: 0 = pay in full, the whole labour = full refund.
+ * The client also gets back the 8% on the refunded labour; the receipt only on a full refund, and only if the
+ * provider wasn't reimbursed for it yet. toProvider counts what is still to be transferred (labour + unpaid receipt).
+ */
+export function disputeSplit(
+  t: { laborBani: number; feeBani: number; receiptBani: number; receiptPaid: boolean }, refundLaborBani: number,
+) {
+  const feeBack = Math.min(t.feeBani, feeFor(refundLaborBani));
+  const receiptBack = refundLaborBani >= t.laborBani && !t.receiptPaid ? t.receiptBani : 0;
+  const laborToProvider = t.laborBani - refundLaborBani;
+  return {
+    refund: refundLaborBani + feeBack + receiptBack, feeBack, receiptBack, laborToProvider,
+    toProvider: laborToProvider + (t.receiptPaid ? 0 : t.receiptBani - receiptBack),
+  };
+}
