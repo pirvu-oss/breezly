@@ -469,10 +469,11 @@
   },
 
   // Stripe calls the webhook without a Supabase JWT; it is verified by Stripe signature instead.
-  // release-due is called by pg_cron with the service-role key.
+  // release-due and send-push are called by pg_cron / pg_net and check x-cron-secret themselves.
   "functions": {
     "stripe-webhook": { "verify_jwt": false },
-    "release-due": { "verify_jwt": false }
+    "release-due": { "verify_jwt": false },
+    "send-push": { "verify_jwt": false }
   },
 
   "analytics": {
