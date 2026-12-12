@@ -22,12 +22,12 @@ import { WITHDRAWAL_TEXT } from '@/lib/legal';
 it('posts only after the withdrawal box is ticked, and stores its version', async () => {
   await render(<NewTask />);
   await fireEvent.press(await screen.findByText('Montaj'));
-  await fireEvent.press(screen.getByText('Mai departe'));
+  await fireEvent.press(screen.getByText('Continuă →'));
   await fireEvent.changeText(screen.getByLabelText('Ce e de făcut'), 'Montez o etajeră');
   await fireEvent.press(screen.getByText('Mâine'));
   await fireEvent.changeText(screen.getByLabelText('Ora'), '14:30');
   await fireEvent.changeText(screen.getByLabelText('Adresa (București, Sector 3)'), 'Str. Exemplu 1');
-  await fireEvent.press(screen.getByText('Mai departe'));
+  await fireEvent.press(screen.getByText('Continuă →'));
   await fireEvent.changeText(screen.getByLabelText('Manoperă (lei)'), '50');
 
   await fireEvent.press(screen.getByText('Postează task-ul'));

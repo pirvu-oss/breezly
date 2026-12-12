@@ -50,6 +50,24 @@ export function Check({ label, checked, onToggle }: { label: string; checked: bo
   );
 }
 
+/** Dark rounded block at the top of a Fagure screen. `top` clears the status bar when there is no native header. */
+export function DarkHeader({ children, top = 20 }: { children: React.ReactNode; top?: number }) {
+  return <View style={[s.dark, { paddingTop: top }]}>{children}</View>;
+}
+
+/** "Maria Ionescu" -> "MI", "Ion I." -> "II". */
+export const initials = (name: string | null | undefined) =>
+  (name ?? '').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('') || '?';
+
+/** Honey circle with someone's initials. */
+export function Avatar({ name, size = 44 }: { name: string | null | undefined; size?: number }) {
+  return (
+    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: theme.honey, alignItems: 'center', justifyContent: 'center' }}>
+      <Text style={{ fontFamily: theme.font.black, fontSize: size * 0.38, color: theme.ink }}>{initials(name)}</Text>
+    </View>
+  );
+}
+
 export function Card({ style, ...p }: ViewProps) {
   return <View style={[s.card, style]} {...p} />;
 }
@@ -66,5 +84,7 @@ const s = StyleSheet.create({
   check: { flexDirection: 'row', gap: 12, alignItems: 'flex-start', marginVertical: 8 },
   box: { width: 24, height: 24, borderRadius: 7, borderWidth: 2, borderColor: theme.ink, alignItems: 'center', justifyContent: 'center' },
   tick: { color: theme.honey, fontFamily: theme.font.black, fontSize: 14 },
+  dark: { backgroundColor: theme.ink, borderBottomLeftRadius: 36, borderBottomRightRadius: 36, paddingHorizontal: 20,
+    paddingBottom: 28, overflow: 'hidden' },
   card: { backgroundColor: theme.white, borderRadius: theme.radius.card, padding: 16, marginBottom: 12 },
 });

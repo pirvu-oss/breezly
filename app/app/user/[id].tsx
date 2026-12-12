@@ -1,9 +1,9 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Badges, stars } from '@/components/Badges';
 import { ReportButton } from '@/components/ReportButton';
-import { Body, Button, Card, H1 } from '@/components/ui';
+import { Avatar, Body, Button, Card, DarkHeader } from '@/components/ui';
 import { supabase } from '@/lib/supabase';
 import { theme } from '@/lib/theme';
 
@@ -25,21 +25,26 @@ export default function UserProfile() {
   if (p === undefined) return <View style={{ flex: 1, backgroundColor: theme.cream }} />;
   if (p === null) return <View style={{ flex: 1, backgroundColor: theme.cream, padding: 20 }}><Body muted>Profilul nu mai există.</Body></View>;
   const since = new Date(p.member_since).toLocaleDateString('ro-RO', { month: 'long', year: 'numeric' });
+  const canAsk = p.can_request && me && me !== p.id;
   return (
-    <ScrollView style={{ backgroundColor: theme.cream }} contentContainerStyle={{ padding: 20, paddingBottom: 60 }}>
-      <Stack.Screen options={{ title: p.name }} />
-      <H1>{p.name}</H1>
-      <Body muted>În roi din {since}</Body>
-      <View style={{ flexDirection: 'row', gap: 12, marginVertical: 16 }}>
-        <Stat big={p.rating != null ? String(p.rating).replace('.', ',') : '–'} small={`${p.reviews_count} recenzii`} />
-        <Stat big={String(p.tasks_done)} small="task-uri făcute" />
-        {p.on_time_pct != null && <Stat big={`${p.on_time_pct}%`} small="la timp" />}
-      </View>
+    <View style={{ flex: 1, backgroundColor: theme.cream }}>
+    <ScrollView contentContainerStyle={{ paddingBottom: canAsk ? 120 : 60 }}>
+      <Stack.Screen options={{ title: '' }} />
+      <DarkHeader top={0}>
+        <View style={{ alignItems: 'center' }}>
+          <View style={{ borderWidth: 4, borderColor: theme.white, borderRadius: 60 }}><Avatar name={p.name} size={96} /></View>
+          <Text accessibilityRole="header" style={s.name}>{p.name}</Text>
+          <Text style={s.since}>Din roiul Sector 3 · din {since}</Text>
+        </View>
+        <View style={{ flexDirection: 'row', gap: 10, marginTop: 18 }}>
+          <Stat big={p.rating != null ? `${String(p.rating).replace('.', ',')} ★` : '–'} small={`Notă · ${p.reviews_count} recenzii`} />
+          <Stat big={String(p.tasks_done)} small="Task-uri" />
+          <Stat big={p.on_time_pct != null ? `${p.on_time_pct}%` : '–'} small="La timp" />
+        </View>
+      </DarkHeader>
+      <View style={{ padding: 20 }}>
       <Badges list={p.badges} />
-      {p.can_request && me && me !== p.id && (
-        <Button title={`Cere ajutor de la ${p.name}`} variant="honey" onPress={() => router.push(`/task/new?provider=${p.id}`)} />
-      )}
-      <Text style={{ fontFamily: theme.font.black, fontSize: 20, color: theme.ink, marginTop: 24, marginBottom: 12 }}>Ce spun vecinii</Text>
+      <Text style={s.h2}>Ce spun vecinii</Text>
       {!p.reviews.length && <Body muted>Încă nicio recenzie.</Body>}
       {p.reviews.map((r, i) => (
         <Card key={i}>
@@ -49,16 +54,37 @@ export default function UserProfile() {
           {me && me !== r.author_id && <ReportButton targetType="review" targetId={`${r.task_id}/${r.author_id}`} />}
         </Card>
       ))}
+      <View style={s.safe}>
+        <Text style={s.safeTitle}>Plată protejată</Text>
+        <Text style={s.safeBody}>Banii ajung la prestator abia după ce confirmi că treaba e gata.</Text>
+      </View>
       {me && me !== p.id && <ReportButton targetType="user" targetId={p.id} />}
+      </View>
     </ScrollView>
+    {canAsk && (
+      <View style={s.bottom}>
+        <Button title="Cere ajutor →" variant="honey" onPress={() => router.push(`/task/new?provider=${p.id}`)} />
+      </View>
+    )}
+    </View>
   );
 }
 
 function Stat({ big, small }: { big: string; small: string }) {
   return (
-    <View style={{ flex: 1, backgroundColor: theme.ink, borderRadius: theme.radius.card, padding: 16 }}>
-      <Text style={{ fontFamily: theme.font.black, fontSize: 28, color: theme.honey }}>{big}</Text>
-      <Text style={{ fontFamily: theme.font.medium, fontSize: 13, color: theme.cream }}>{small}</Text>
+    <View style={{ flex: 1, backgroundColor: theme.white, borderRadius: 22, paddingVertical: 12, alignItems: 'center' }}>
+      <Text style={{ fontFamily: theme.font.black, fontSize: 22, color: theme.ink }}>{big}</Text>
+      <Text style={{ fontFamily: theme.font.bold, fontSize: 11, color: theme.muted, textAlign: 'center' }}>{small}</Text>
     </View>
   );
 }
+
+const s = StyleSheet.create({
+  name: { fontFamily: theme.font.black, fontSize: 26, color: theme.cream, marginTop: 12 },
+  since: { fontFamily: theme.font.bold, fontSize: 13, color: theme.mutedOnInk, marginTop: 4 },
+  h2: { fontFamily: theme.font.black, fontSize: 18, color: theme.ink, marginTop: 24, marginBottom: 10 },
+  safe: { backgroundColor: theme.ink, borderRadius: 24, padding: 18, marginTop: 8, marginBottom: 12 },
+  safeTitle: { fontFamily: theme.font.black, fontSize: 16, color: theme.honey, marginBottom: 4 },
+  safeBody: { fontFamily: theme.font.medium, fontSize: 14, lineHeight: 20, color: theme.cream },
+  bottom: { position: 'absolute', left: 20, right: 20, bottom: 24 },
+});

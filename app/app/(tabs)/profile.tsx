@@ -1,8 +1,9 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ScrollView, Share } from 'react-native';
+import { ScrollView, Share, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Badges } from '@/components/Badges';
-import { Body, Button, Card, ErrorText, Field, H1 } from '@/components/ui';
+import { Avatar, Body, Button, ErrorText, DarkHeader, Field } from '@/components/ui';
 import { supabase } from '@/lib/supabase';
 import { theme } from '@/lib/theme';
 
@@ -10,6 +11,7 @@ type Profile = { id: string; full_name: string | null; phone: string | null; is_
 type Pub = { rating: number | null; reviews_count: number; badges: string[] };
 
 export default function ProfileTab() {
+  const top = useSafeAreaInsets().top;
   const [p, setP] = useState<Profile | null>(null);
   const [pub, setPub] = useState<Pub | null>(null);
   const [name, setName] = useState('');
@@ -36,16 +38,23 @@ export default function ProfileTab() {
   }
 
   return (
-    <ScrollView style={{ backgroundColor: theme.cream }} contentContainerStyle={{ padding: 20, paddingTop: 72, paddingBottom: 120 }}>
-      <H1>Profil</H1>
-      <Card>
-        <Body>{p?.phone ?? ''}</Body>
-        {pub && <Body>{pub.rating != null ? `★ ${String(pub.rating).replace('.', ',')} · ${pub.reviews_count} recenzii` : 'Încă nicio recenzie'}</Body>}
-        <Body muted>
-          {p?.id_verified && p.payouts_enabled ? '✓ Prestator verificat' : p?.is_provider ? 'Verificare în curs' : 'Client'}
-        </Body>
-      </Card>
-      {pub && <Badges list={pub.badges} />}
+    <ScrollView style={{ backgroundColor: theme.cream }} contentContainerStyle={{ paddingBottom: 120 }}>
+      <DarkHeader top={top + 24}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+          <Avatar name={p?.full_name || 'Eu'} size={64} />
+          <View style={{ flex: 1 }}>
+            <Text accessibilityRole="header" style={{ fontFamily: theme.font.black, fontSize: 24, color: theme.cream }}>{p?.full_name || 'Profil'}</Text>
+            <Text style={{ fontFamily: theme.font.bold, fontSize: 13, color: theme.mutedOnInk, marginTop: 2 }}>
+              {p?.phone ?? ''}{p ? ' · ' : ''}{p?.id_verified && p.payouts_enabled ? 'Prestator verificat' : p?.is_provider ? 'Verificare în curs' : 'Client'}
+            </Text>
+            {pub && <Text style={{ fontFamily: theme.font.bold, fontSize: 13, color: theme.honey, marginTop: 2 }}>
+              {pub.rating != null ? `${String(pub.rating).replace('.', ',')} ★ · ${pub.reviews_count} recenzii` : 'Încă nicio recenzie'}
+            </Text>}
+          </View>
+        </View>
+      </DarkHeader>
+      <View style={{ padding: 20 }}>
+      {pub && <View style={{ marginBottom: 16 }}><Badges list={pub.badges} /></View>}
       <Field label="Numele tău" value={name} onChangeText={setName} placeholder="Ex.: Ana Popescu" onBlur={saveName} />
       <Body muted style={{ fontSize: 13, marginTop: -8 }}>Vecinii văd doar prenumele și inițiala.</Body>
       <ErrorText>{nameErr}</ErrorText>
@@ -58,6 +67,7 @@ export default function ProfileTab() {
       <Button title="Descarcă datele mele" variant="ghost" onPress={myData} />
       <Button title="Ieși din cont" variant="ghost" onPress={() => supabase.auth.signOut()} />
       <Button title="Șterge contul" variant="ghost" onPress={() => router.push('/delete-account')} />
+      </View>
     </ScrollView>
   );
 }

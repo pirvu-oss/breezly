@@ -16,6 +16,9 @@ export { ErrorBoundary } from 'expo-router';
 
 SplashScreen.preventAutoHideAsync();
 
+// Screens whose dark Fagure header starts right under the native one.
+const darkHeader = { headerStyle: { backgroundColor: theme.ink }, headerTintColor: theme.honey };
+
 const navTheme = { ...DefaultTheme, colors: { ...DefaultTheme.colors, background: theme.cream, primary: theme.ink, card: theme.cream, text: theme.ink } };
 
 export default function RootLayout() {
@@ -63,12 +66,12 @@ export default function RootLayout() {
       <Stack screenOptions={{ headerTitleStyle: { fontFamily: theme.font.bold }, headerShadowVisible: false }}>
         <Stack.Protected guard={inside}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen name="task/new" options={{ title: 'Postează un task', presentation: 'modal' }} />
+          <Stack.Screen name="task/new" options={{ ...darkHeader, title: '', presentation: 'modal' }} />
           <Stack.Screen name="task/[id]" options={{ title: 'Task' }} />
           <Stack.Screen name="provider/onboard" options={{ title: 'Devino prestator' }} />
           <Stack.Screen name="delete-account" options={{ title: 'Șterge contul' }} />
           <Stack.Screen name="chat/[taskId]" options={{ title: 'Mesaje' }} />
-          <Stack.Screen name="user/[id]" options={{ title: 'Profil' }} />
+          <Stack.Screen name="user/[id]" options={{ ...darkHeader, title: '' }} />
           <Stack.Screen name="admin/index" options={{ title: 'Panou admin' }} />
           <Stack.Screen name="admin/dispute/[id]" options={{ title: 'Reclamație' }} />
         </Stack.Protected>

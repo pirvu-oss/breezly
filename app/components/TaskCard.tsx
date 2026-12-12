@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { catIcon, Icon } from '@/components/CategoryIcon';
 import { lei, theme } from '@/lib/theme';
 
 export type TaskRow = {
@@ -21,10 +22,10 @@ export const when = (iso: string) =>
 export function TaskCard({ t }: { t: TaskRow }) {
   return (
     <Pressable accessibilityRole="button" onPress={() => router.push(`/task/${t.id}`)} style={s.card}>
+      <View style={s.icon}><Icon name={catIcon(t.category_id)} color={theme.ink} /></View>
       <View style={{ flex: 1 }}>
-        <Text style={s.cat}>{t.categories?.name_ro ?? t.category_id} · {STATUS_RO[t.status]}</Text>
         <Text style={s.title} numberOfLines={2}>{t.description}</Text>
-        <Text style={s.meta}>{when(t.scheduled_at)} · Sector 3</Text>
+        <Text style={s.meta}>{when(t.scheduled_at)} · {STATUS_RO[t.status]}</Text>
       </View>
       <View style={s.price}><Text style={s.priceText}>{lei(t.labor_bani)}</Text></View>
     </Pressable>
@@ -32,10 +33,10 @@ export function TaskCard({ t }: { t: TaskRow }) {
 }
 
 const s = StyleSheet.create({
-  card: { flexDirection: 'row', alignItems: 'center', backgroundColor: theme.white, borderRadius: theme.radius.card, padding: 16, marginBottom: 12, gap: 12 },
-  cat: { fontFamily: theme.font.bold, fontSize: 12, color: theme.muted },
-  title: { fontFamily: theme.font.bold, fontSize: 16, color: theme.ink, marginVertical: 4 },
-  meta: { fontFamily: theme.font.regular, fontSize: 13, color: theme.muted },
-  price: { backgroundColor: theme.honey, borderRadius: 18, paddingHorizontal: 12, paddingVertical: 8 },
-  priceText: { fontFamily: theme.font.black, color: theme.ink },
+  card: { flexDirection: 'row', alignItems: 'center', backgroundColor: theme.white, borderRadius: 22, padding: 14, marginBottom: 10, gap: 12 },
+  icon: { width: 46, height: 46, borderRadius: 23, backgroundColor: theme.honeyPale, alignItems: 'center', justifyContent: 'center' },
+  title: { fontFamily: theme.font.black, fontSize: 15, color: theme.ink },
+  meta: { fontFamily: theme.font.medium, fontSize: 12, color: theme.muted, marginTop: 2 },
+  price: { backgroundColor: theme.ink, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 8 },
+  priceText: { fontFamily: theme.font.black, fontSize: 15, color: theme.honey },
 });
