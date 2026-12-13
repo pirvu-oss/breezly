@@ -21,7 +21,8 @@ jest.mock('@/lib/supabase', () => {
       auth: { getUser: () => Promise.resolve({ data: { user: { id: 'c1' } } }) },
       from: () => ({ select: () => chain(), insert: (r: Record<string, unknown>) => mockInsert(r) }),
       rpc: () => Promise.resolve({ data: 'Ion I.' }),
-      storage: { from: () => ({ createSignedUrl: () => Promise.resolve({ data: null }) }) },
+      storage: { from: () => ({ createSignedUrl: () => Promise.resolve({ data: null }),
+        getPublicUrl: (p: string) => ({ data: { publicUrl: `https://x.supabase.co/avatars/${p}` } }) }) },
     },
     callFn: (n: string, b: unknown) => mockCallFn(n, b),
   };
