@@ -58,7 +58,11 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Beezly îți arată locația când apeși SOS, ca s-o poți spune la 112 sau trimite unui apropiat."
+          "locationWhenInUsePermission": "Beezly îți folosește locația pentru SOS și ca să arate traseul plimbării stăpânului.",
+          "locationAlwaysAndWhenInUsePermission": "Cât faci o plimbare cu un câine, Beezly trimite locația ca stăpânul să vadă traseul live, chiar cu telefonul blocat.",
+          "isIosBackgroundLocationEnabled": true,
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true
         }
       ]
     ],
