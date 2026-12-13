@@ -51,6 +51,15 @@ describe('Login', () => {
     expect(mockSignUp).toHaveBeenCalledWith({ email: 'ana@test.ro', password: 'secret123', options: { data: { phone: '+40721234567' } } });
   });
 
+  it('says the email is taken when Supabase hides it behind an empty user', async () => {
+    mockSignUp.mockResolvedValueOnce({ data: { session: null, user: { identities: [] } }, error: null } as never);
+    await render(<Login />);
+    await fireEvent.press(screen.getByText('Înregistrează-te'));
+    await fill({ 'Adresa de email': 'ana@test.ro', 'Număr de telefon': '0721234567', Parola: 'secret123', 'Repetă parola': 'secret123' });
+    await fireEvent.press(screen.getByText('Creează contul'));
+    expect(await screen.findByText('Există deja un cont cu acest email. Intră în cont sau apasă „Ai uitat parola?”.')).toBeTruthy();
+  });
+
   it.each([
     [{ 'Adresa de email': 'ana', 'Număr de telefon': '0721234567', Parola: 'secret123', 'Repetă parola': 'secret123' }, 'Email invalid'],
     [{ 'Adresa de email': 'ana@test.ro', 'Număr de telefon': '123', Parola: 'secret123', 'Repetă parola': 'secret123' }, 'Număr de telefon invalid'],
