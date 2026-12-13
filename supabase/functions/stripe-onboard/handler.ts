@@ -22,6 +22,8 @@ export async function onboard(userId: string, { db, stripe, returnUrl = "beezly:
       capabilities: { transfers: { requested: true } },
       // Providers only receive transfers; they never take card payments themselves.
       tos_acceptance: { service_agreement: "recipient" },
+      // Earnings wait in the provider's Stripe balance until they press "Retrage" in the wallet.
+      settings: { payouts: { schedule: { interval: "manual" } } },
       individual: { first_name: first, last_name: rest.join(" ") || first, dob: { day, month, year } },
       metadata: { user_id: userId },
     }, { idempotencyKey: `acct-${userId}` });

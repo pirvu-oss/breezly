@@ -11,7 +11,16 @@ export function fakeStripe(over: Record<string, (...a: any[]) => unknown> = {}) 
     return Promise.resolve().then(() => (over[method] ?? dflt)(...args));
   };
   const stripe = {
-    accounts: { create: rec("accounts.create", () => ({ id: `acct_${++n}` })) },
+    accounts: {
+      create: rec("accounts.create", () => ({ id: `acct_${++n}` })),
+      retrieve: rec("accounts.retrieve", (id: string) => ({ id, settings: { payouts: { schedule: { interval: "daily" } } } })),
+      update: rec("accounts.update", (id: string) => ({ id })),
+    },
+    balance: { retrieve: rec("balance.retrieve", () => ({ available: [], pending: [] })) },
+    payouts: {
+      create: rec("payouts.create", (p: { amount: number }) => ({ id: `po_${++n}`, amount: p.amount, arrival_date: 1765000000 })),
+      list: rec("payouts.list", () => ({ data: [] })),
+    },
     accountLinks: { create: rec("accountLinks.create", () => ({ url: "https://connect.stripe.com/setup/x" })) },
     customers: { create: rec("customers.create", () => ({ id: `cus_${++n}` })) },
     ephemeralKeys: { create: rec("ephemeralKeys.create", () => ({ secret: "ek_test" })) },
