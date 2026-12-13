@@ -1,15 +1,17 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, ScrollView, Share, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, Share, Text, View } from 'react-native';
 import { TaskCard, type TaskRow } from '@/components/TaskCard';
 import { Body, Button, Card, ErrorText, Field } from '@/components/ui';
 import { dac7Csv, type Dac7Row } from '@/lib/admin';
+import { avatarUrl } from '@/lib/avatar';
 import { supabase } from '@/lib/supabase';
 import { theme } from '@/lib/theme';
 
 // The database lets only an admin read these queues and run these actions; this screen is just the view.
-type Tab = 'disputes' | 'reports' | 'providers' | 'dac7';
-const TABS: [Tab, string][] = [['disputes', 'Reclamații'], ['reports', 'Raportări'], ['providers', 'Prestatori'], ['dac7', 'DAC7']];
+type Tab = 'disputes' | 'reports' | 'providers' | 'photos' | 'dac7';
+const TABS: [Tab, string][] = [['disputes', 'Reclamații'], ['reports', 'Raportări'], ['providers', 'Prestatori'], ['photos', 'Poze'], ['dac7', 'DAC7']];
+type PendingPhoto = { id: string; full_name: string | null; avatar_path: string };
 
 type Report = { id: number; target_type: string; target_id: string; reason: string; details: string | null; created_at: string };
 type Provider = {
@@ -27,6 +29,7 @@ export default function Admin() {
   const [disputes, setDisputes] = useState<TaskRow[]>([]);
   const [reports, setReports] = useState<Report[]>([]);
   const [providers, setProviders] = useState<Provider[]>([]);
+  const [photos, setPhotos] = useState<PendingPhoto[]>([]);
 
   const load = useCallback(() => {
     supabase.from('tasks').select('*, categories(name_ro)').eq('status', 'disputed').order('done_at')
@@ -34,11 +37,13 @@ export default function Admin() {
     supabase.from('reports').select('*').eq('status', 'open').order('created_at').then(({ data }) => setReports(data ?? []));
     supabase.from('profiles').select('id,full_name,phone,id_verified,payouts_enabled,record_checked_at,banned_at,provider_tax_info(legal_name)')
       .eq('is_provider', true).order('created_at').then(({ data }) => setProviders((data ?? []) as unknown as Provider[]));
+    supabase.from('profiles').select('id,full_name,avatar_path').eq('avatar_status', 'pending').order('created_at')
+      .then(({ data }) => setPhotos((data ?? []) as PendingPhoto[]));
   }, []);
   useFocusEffect(load);
 
   const count: Record<Tab, number | null> = { disputes: disputes.length, reports: reports.length,
-    providers: providers.filter((p) => !p.id_verified).length, dac7: null };
+    providers: providers.filter((p) => !p.id_verified).length, photos: photos.length, dac7: null };
   return (
     <ScrollView style={{ backgroundColor: theme.cream }} contentContainerStyle={{ padding: 20, paddingBottom: 60 }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 16 }}>
@@ -64,6 +69,9 @@ export default function Admin() {
         ? reports.map((r) => <ReportCard key={r.id} r={r} onDone={load} />)
         : <Body muted>Nicio raportare nouă.</Body>)}
       {tab === 'providers' && providers.map((p) => <ProviderCard key={p.id} p={p} onDone={load} />)}
+      {tab === 'photos' && (photos.length
+        ? photos.map((p) => <PhotoCard key={p.id} p={p} onDone={load} />)
+        : <Body muted>Nicio poză de verificat.</Body>)}
       {tab === 'dac7' && <Dac7Export />}
     </ScrollView>
   );
@@ -127,6 +135,32 @@ function ProviderCard({ p, onDone }: { p: Provider; onDone: () => void }) {
       <Button title={p.id_verified ? '✓ Identitate verificată (anulează)' : 'Bifează identitatea (după apelul video)'}
         variant={p.id_verified ? 'ghost' : 'ink'} onPress={() => set(!p.id_verified, record)} />
       <Button title={record ? '✓ Cazier curat (anulează)' : 'Bifează cazierul'} variant="ghost" onPress={() => set(p.id_verified, !record)} />
+    </Card>
+  );
+}
+
+/** A new profile photo: approve if it clearly shows one real face; reject anything else. */
+function PhotoCard({ p, onDone }: { p: PendingPhoto; onDone: () => void }) {
+  const [error, setError] = useState('');
+  async function review(ok: boolean) {
+    const { error } = await supabase.rpc('review_avatar', { p_user: p.id, p_ok: ok });
+    if (error) return setError(error.message);
+    onDone();
+  }
+  return (
+    <Card>
+      <View style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }}>
+        <Image source={{ uri: avatarUrl(p.avatar_path) }} style={{ width: 110, height: 110, borderRadius: 20 }} accessibilityLabel="Poza de verificat" />
+        <View style={{ flex: 1 }}>
+          <Body>{p.full_name ?? 'Fără nume'}</Body>
+          <Body muted style={{ fontSize: 13 }}>Aprobă doar o față clară, a unei singure persoane.</Body>
+        </View>
+      </View>
+      <ErrorText>{error}</ErrorText>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <View style={{ flex: 1 }}><Button title="Respinge" variant="ghost" onPress={() => review(false)} /></View>
+        <View style={{ flex: 1 }}><Button title="Aprobă" variant="ink" onPress={() => review(true)} /></View>
+      </View>
     </Card>
   );
 }

@@ -23,7 +23,7 @@ export default function Home() {
   const top = useSafeAreaInsets().top;
   const [rows, setRows] = useState<TaskRow[]>([]);
   const [cats, setCats] = useState<Category[]>([]);
-  const [me, setMe] = useState<{ id: string; name: string | null } | null>(null);
+  const [me, setMe] = useState<{ id: string; name: string | null; avatar: string | null } | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -35,10 +35,10 @@ export default function Home() {
       // RLS decides what comes back: my tasks, plus open S3 tasks if I'm a verified provider.
       supabase.from('tasks').select('*, categories(name_ro)').not('status', 'in', '(cancelled,expired)').order('scheduled_at').limit(100),
       supabase.from('categories').select('id,name_ro').eq('active', true),
-      supabase.from('profiles').select('full_name').single(),
+      supabase.from('profiles').select('full_name,avatar_path').single(),
     ]);
     setLoading(false);
-    setMe(uid ? { id: uid, name: p.data?.full_name ?? null } : null);
+    setMe(uid ? { id: uid, name: p.data?.full_name ?? null, avatar: p.data?.avatar_path ?? null } : null);
     setCats(c.data ?? []);
     if (tasks.error) return setError('Nu am putut încărca task-urile.');
     setError(''); setRows(tasks.data as TaskRow[]);
@@ -60,7 +60,7 @@ export default function Home() {
           </View>
         </View>
         <Pressable accessibilityRole="button" accessibilityLabel="Profilul meu" onPress={() => router.push('/profile')}>
-          <Avatar name={me?.name ?? 'Eu'} />
+          <Avatar name={me?.name ?? 'Eu'} path={me?.avatar} />
         </Pressable>
       </View>
 
