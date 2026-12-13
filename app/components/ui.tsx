@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, type TextInputProps, View, type ViewProps } from 'react-native';
 import { theme } from '@/lib/theme';
 
@@ -18,6 +19,32 @@ export function Field({ label, ...p }: TextInputProps & { label: string }) {
     <View style={{ marginBottom: 14 }}>
       <Text style={s.label}>{label}</Text>
       <TextInput accessibilityLabel={label} placeholderTextColor={theme.muted} style={s.input} {...p} />
+    </View>
+  );
+}
+
+/**
+ * 6-digit email code shown as two groups of 3 boxes (123 – 456). One real, invisible TextInput sits on top,
+ * so typing, paste and iOS/Android code autofill all work.
+ */
+export function CodeField({ label, value, onChangeText }: { label: string; value: string; onChangeText: (v: string) => void }) {
+  const [focused, setFocused] = useState(false);
+  const box = (i: number) => (
+    <View key={i} style={[s.codeBox, !!value[i] && s.codeBoxFull, focused && i === Math.min(value.length, 5) && s.codeBoxOn]}>
+      <Text style={s.codeDigit}>{value[i] ?? ''}</Text>
+    </View>
+  );
+  return (
+    <View style={{ marginBottom: 14 }}>
+      <Text style={s.label}>{label}</Text>
+      <View>
+        <View style={s.codeRow} pointerEvents="none">
+          {[0, 1, 2].map(box)}<Text style={s.codeDash}>–</Text>{[3, 4, 5].map(box)}
+        </View>
+        <TextInput accessibilityLabel={label} value={value} onChangeText={(t) => onChangeText(t.replace(/\D/g, '').slice(0, 6))}
+          keyboardType="number-pad" autoComplete="one-time-code" textContentType="oneTimeCode" caretHidden
+          selectionColor="transparent" onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} style={s.codeInput} />
+      </View>
     </View>
   );
 }
@@ -78,6 +105,14 @@ const s = StyleSheet.create({
   label: { fontFamily: theme.font.bold, fontSize: 13, color: theme.ink, marginBottom: 6 },
   input: { backgroundColor: theme.white, borderRadius: 16, borderWidth: 1, borderColor: theme.line, paddingHorizontal: 16,
     paddingVertical: 14, fontSize: 16, fontFamily: theme.font.medium, color: theme.ink },
+  codeRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  codeBox: { flex: 1, maxWidth: 52, height: 58, borderRadius: 14, borderWidth: 1, borderColor: theme.line,
+    backgroundColor: theme.white, alignItems: 'center', justifyContent: 'center' },
+  codeBoxFull: { borderColor: theme.ink, backgroundColor: theme.cream },
+  codeBoxOn: { borderWidth: 2, borderColor: theme.ink },
+  codeDigit: { fontFamily: theme.font.black, fontSize: 24, color: theme.ink },
+  codeDash: { fontFamily: theme.font.black, fontSize: 20, color: theme.muted, marginHorizontal: 2 },
+  codeInput: { ...StyleSheet.absoluteFillObject, color: 'transparent', backgroundColor: 'transparent', fontSize: 16 },
   btn: { borderRadius: theme.radius.pill, paddingVertical: 16, alignItems: 'center', marginTop: 8 },
   btnText: { fontFamily: theme.font.black, fontSize: 16 },
   error: { fontFamily: theme.font.medium, color: theme.danger, marginTop: 8 },
