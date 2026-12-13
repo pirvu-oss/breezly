@@ -4,6 +4,7 @@ import { theme } from '@/lib/theme';
 export const BADGES: Record<string, string> = {
   telefon: 'Telefon confirmat',
   identitate: 'Identitate verificată',
+  poza: 'Poză verificată',
   albina_harnica: 'Albină harnică',
   cazier: 'Cazier curat',
 };

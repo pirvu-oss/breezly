@@ -8,9 +8,9 @@ import { supabase } from '@/lib/supabase';
 import { theme } from '@/lib/theme';
 
 export type PublicProfile = {
-  id: string; name: string; member_since: string; is_provider: boolean; rating: number | null; reviews_count: number;
+  id: string; name: string; avatar_path: string | null; member_since: string; is_provider: boolean; rating: number | null; reviews_count: number;
   tasks_done: number; on_time_pct: number | null; can_request: boolean; badges: string[];
-  reviews: { task_id: string; author_id: string; stars: number; body: string | null; created_at: string; author_name: string }[];
+  reviews: { task_id: string; author_id: string; stars: number; body: string | null; created_at: string; author_name: string; author_avatar: string | null }[];
 };
 
 export default function UserProfile() {
@@ -32,7 +32,7 @@ export default function UserProfile() {
       <Stack.Screen options={{ title: '' }} />
       <DarkHeader top={0}>
         <View style={{ alignItems: 'center' }}>
-          <View style={{ borderWidth: 4, borderColor: theme.white, borderRadius: 60 }}><Avatar name={p.name} size={96} /></View>
+          <View style={{ borderWidth: 4, borderColor: theme.white, borderRadius: 60 }}><Avatar name={p.name} path={p.avatar_path} size={96} /></View>
           <Text accessibilityRole="header" style={s.name}>{p.name}</Text>
           <Text style={s.since}>Din roiul Sector 3 · din {since}</Text>
         </View>
@@ -48,9 +48,15 @@ export default function UserProfile() {
       {!p.reviews.length && <Body muted>Încă nicio recenzie.</Body>}
       {p.reviews.map((r, i) => (
         <Card key={i}>
-          <Text style={{ color: theme.honey, fontSize: 16 }} accessibilityLabel={`${r.stars} stele`}>{stars(r.stars)}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 6 }}>
+            <Avatar name={r.author_name} path={r.author_avatar} size={36} />
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontFamily: theme.font.black, fontSize: 14, color: theme.ink }}>{r.author_name}</Text>
+              <Text style={{ fontFamily: theme.font.medium, fontSize: 12, color: theme.muted }}>{new Date(r.created_at).toLocaleDateString('ro-RO')}</Text>
+            </View>
+            <Text style={{ color: theme.honey, fontSize: 15 }} accessibilityLabel={`${r.stars} stele`}>{stars(r.stars)}</Text>
+          </View>
           {r.body ? <Body>{r.body}</Body> : null}
-          <Body muted style={{ fontSize: 13 }}>{r.author_name} · {new Date(r.created_at).toLocaleDateString('ro-RO')}</Body>
           {me && me !== r.author_id && <ReportButton targetType="review" targetId={`${r.task_id}/${r.author_id}`} />}
         </Card>
       ))}

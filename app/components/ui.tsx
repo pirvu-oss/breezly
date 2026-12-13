@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, type TextInputProps, View, type ViewProps } from 'react-native';
+import { ActivityIndicator, Image, Pressable, StyleSheet, Text, TextInput, type TextInputProps, View, type ViewProps } from 'react-native';
+import { avatarUrl } from '@/lib/avatar';
 import { theme } from '@/lib/theme';
 
 export function Screen({ style, ...p }: ViewProps) {
@@ -86,8 +87,12 @@ export function DarkHeader({ children, top = 20 }: { children: React.ReactNode; 
 export const initials = (name: string | null | undefined) =>
   (name ?? '').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('') || '?';
 
-/** Honey circle with someone's initials. */
-export function Avatar({ name, size = 44 }: { name: string | null | undefined; size?: number }) {
+/** Someone's photo when there is one (approved, or their own), otherwise a honey circle with their initials. */
+export function Avatar({ name, size = 44, path }: { name: string | null | undefined; size?: number; path?: string | null }) {
+  if (path) return (
+    <Image source={{ uri: avatarUrl(path) }} accessibilityLabel={name ? `Poza lui ${name}` : 'Poză de profil'}
+      style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: theme.honeyPale }} />
+  );
   return (
     <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: theme.honey, alignItems: 'center', justifyContent: 'center' }}>
       <Text style={{ fontFamily: theme.font.black, fontSize: size * 0.38, color: theme.ink }}>{initials(name)}</Text>
