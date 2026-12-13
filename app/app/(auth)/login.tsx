@@ -10,7 +10,8 @@ import { normalizeRoPhone } from '@/lib/phone';
 import { supabase } from '@/lib/supabase';
 import { theme } from '@/lib/theme';
 
-type Mode = 'login' | 'signup' | 'confirm' | 'forgot' | 'reset';
+// Password reset is three screens: email -> code -> new password (forgot -> code -> newpass).
+type Mode = 'login' | 'signup' | 'confirm' | 'forgot' | 'code' | 'newpass';
 const RESEND_SECONDS = 60;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD = 8;
@@ -132,7 +133,14 @@ export default function Login() {
     setBusy(false);
     if (error) return setError(error.status === 429
       ? 'Prea multe încercări. Așteaptă puțin și încearcă din nou.' : 'Nu am putut trimite codul. Încearcă din nou.');
-    waitForCode('reset', e);
+    waitForCode('code', e);
+  }
+
+  // The code is only checked by Supabase at the last step: verifyOtp signs the person in, and a session
+  // here would swap the login screen for the app before a new password exists.
+  function codeEntered() {
+    if (!/^\d{6}$/.test(code)) return setError('Scrie cele 6 cifre din email');
+    setError(''); setMode('newpass');
   }
 
   async function resetPassword() {
@@ -143,7 +151,7 @@ export default function Login() {
     if (password !== password2) return setError('Parolele nu se potrivesc');
     setError(''); setBusy(true);
     const { error } = await supabase.auth.verifyOtp({ email: e, token, type: 'recovery' });
-    if (error) { setBusy(false); return setError('Cod greșit sau expirat'); }
+    if (error) { setBusy(false); setMode('code'); return setError('Cod greșit sau expirat'); }
     // verifyOtp signed the person in; the root layout moves on once this finishes.
     const { error: e2 } = await supabase.auth.updateUser({ password });
     setBusy(false);
@@ -171,6 +179,19 @@ export default function Login() {
         <Text style={muted}>Nu ai primit codul? Poți retrimite în {wait} s</Text>
       </>)
     : footer('Nu ai primit codul?', 'Retrimite', onPress);
+  const back = (label: string, onPress: () => void) => (
+    <Pressable accessibilityRole="button" onPress={onPress} hitSlop={12} style={{ alignSelf: 'flex-start', marginBottom: 14 }}>
+      <Text style={{ fontFamily: theme.font.bold, fontSize: 14, color: theme.muted }}>‹ {label}</Text>
+    </Pressable>
+  );
+  // "Pasul 2 din 3" as three honey bars, for the reset flow.
+  const steps = (n: number) => (
+    <View accessible accessibilityLabel={`Pasul ${n} din 3`} style={{ flexDirection: 'row', gap: 6, marginBottom: 16 }}>
+      {[1, 2, 3].map((i) => (
+        <View key={i} style={{ flex: 1, height: 5, borderRadius: 3, backgroundColor: i <= n ? theme.honey : theme.line }} />
+      ))}
+    </View>
+  );
   const codeField = <CodeField label="Codul din email" value={code} onChangeText={setCode} />;
   const emailField = <Field label="Adresa de email" value={email} onChangeText={setEmail} keyboardType="email-address"
     autoCapitalize="none" autoComplete="email" textContentType="emailAddress" placeholder="Scrie emailul" />;
@@ -207,15 +228,15 @@ export default function Login() {
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: theme.cream }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: 20, paddingVertical: 40 }}
         keyboardShouldPersistTaps="handled">
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 24 }}>
-          <BeeMark size={64} />
-          <View>
-            <Text style={{ fontFamily: theme.font.black, fontSize: 36, letterSpacing: -1, color: theme.ink, lineHeight: 38 }}>beezly</Text>
-            <Text style={{ fontFamily: theme.font.bold, fontSize: 13, color: theme.muted }}>roi de vecini harnici</Text>
-          </View>
+        <View style={{ alignItems: 'center', marginBottom: 22 }}>
+          <BeeMark size={58} />
+          <Text accessibilityRole="header" style={{ fontFamily: 'Pacifico_400Regular', fontSize: 46, color: theme.ink, marginTop: 2 }}>
+            beezl<Text style={{ color: '#E89B00' }}>y</Text>
+          </Text>
+          <Text style={{ fontFamily: theme.font.bold, fontSize: 13, letterSpacing: 0.4, color: theme.muted, marginTop: -4 }}>Need Help? Bee Happy</Text>
         </View>
 
-        <Card style={{ padding: 22, borderWidth: 1, borderColor: theme.line, marginBottom: 0 }}>
+        <Card style={{ padding: 24, borderRadius: 28, borderWidth: 1, borderColor: theme.line, marginBottom: 0 }}>
           {mode === 'login' && (
             <>
               <H1>Bine ai revenit!</H1>
@@ -264,26 +285,38 @@ export default function Login() {
 
           {mode === 'forgot' && (
             <>
+              {back('Înapoi la logare', () => switchTo('login'))}
+              {steps(1)}
               <H1>Ai uitat parola?</H1>
               <Body muted style={{ marginBottom: 18 }}>Scrie emailul contului. Îți trimitem un cod ca să-ți faci o parolă nouă.</Body>
               {emailField}
               <Button title="Trimite codul" onPress={sendResetCode} busy={busy} />
               <ErrorText>{error}</ErrorText>
-              {footer('Ți-ai amintit?', 'Intră', () => switchTo('login'))}
             </>
           )}
 
-          {mode === 'reset' && (
+          {mode === 'code' && (
             <>
-              <H1>Parolă nouă</H1>
+              {back('Schimbă emailul', () => switchTo('forgot'))}
+              {steps(2)}
+              <H1>Scrie codul</H1>
               <Body muted style={{ marginBottom: 18 }}>{info}</Body>
               {codeField}
+              <Button title="Continuă" onPress={codeEntered} busy={busy} />
+              <ErrorText>{error}</ErrorText>
+              {resendRow(sendResetCode)}
+            </>
+          )}
+
+          {mode === 'newpass' && (
+            <>
+              {back('Înapoi la cod', () => { setError(''); setMode('code'); })}
+              {steps(3)}
+              <H1>Alege parola nouă</H1>
+              <Body muted style={{ marginBottom: 18 }}>Ultimul pas. După asta intri direct în cont.</Body>
               {newPassword('Parola nouă')}
               <Button title="Schimbă parola" onPress={resetPassword} busy={busy} />
               <ErrorText>{error}</ErrorText>
-              {resendRow(sendResetCode)}
-              <Text accessibilityRole="button" onPress={() => switchTo('forgot')}
-                style={[link, { fontSize: 13, textAlign: 'center', marginTop: 12 }]}>Schimbă emailul</Text>
             </>
           )}
         </Card>
