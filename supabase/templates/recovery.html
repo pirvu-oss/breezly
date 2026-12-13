@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ro" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light only">
+<meta name="supported-color-schemes" content="light only">
+<title>Parolă nouă</title>
+<link href="https://fonts.googleapis.com/css2?family=Pacifico&amp;family=Plus+Jakarta+Sans:wght@500;700;800&amp;display=swap" rel="stylesheet">
+<style>
+  body { margin: 0; padding: 0; }
+  a { color: #221C14; }
+  @media (max-width: 480px) {
+    .wrap { padding: 24px 12px !important; }
+    .pad { padding-left: 24px !important; padding-right: 24px !important; }
+    .code { font-size: 30px !important; letter-spacing: 8px !important; padding: 14px 14px 14px 22px !important; }
+  }
+</style>
+</head>
+<body style="margin:0;padding:0;background:#FFF6E2;">
+<!-- Inbox preview line, hidden in the mail itself -->
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#FFF6E2;font-size:1px;line-height:1px;">Codul tău Beezly pentru parola nouă: {{ .Token }}.&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#FFF6E2;">
+<tr><td class="wrap" align="center" style="padding:40px 16px;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;">
+
+    <!-- Card -->
+    <tr><td style="background:#FFFFFF;border:1px solid #EADFC6;border-radius:28px;overflow:hidden;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+
+        <!-- Dark header with the wordmark -->
+        <tr><td align="center" style="background:#221C14;border-radius:27px 27px 0 0;padding:34px 24px 30px;">
+          <div style="font-family:'Pacifico','Brush Script MT',Georgia,cursive;font-size:46px;line-height:1.25;color:#FFF4DC;">beezl<span style="color:#FFC933;">y</span></div>
+          <div style="font-family:'Plus Jakarta Sans',Helvetica,Arial,sans-serif;font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#B8A88A;margin-top:6px;">Need Help? Bee Happy</div>
+        </td></tr>
+        <!-- Honey stripe -->
+        <tr><td style="height:6px;line-height:6px;font-size:0;background:#FFC933;">&nbsp;</td></tr>
+
+        <!-- Body -->
+        <tr><td class="pad" style="padding:40px 44px 8px;font-family:'Plus Jakarta Sans',Helvetica,Arial,sans-serif;color:#221C14;">
+          <h1 style="margin:0 0 12px;font-size:26px;line-height:1.25;font-weight:800;letter-spacing:-0.5px;color:#221C14;">Parolă nouă</h1>
+          <p style="margin:0;font-size:16px;line-height:1.6;color:#4A3C28;">Ai cerut să-ți schimbi parola. Scrie codul de mai jos în aplicația Beezly, apoi alege parola nouă.</p>
+        </td></tr>
+
+        <!-- The code: 3 digits – 3 digits, like the boxes in the app -->
+        <tr><td align="center" style="padding:30px 24px 8px;">
+          <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+            <tr>
+              <td class="code" style="background:#FFF6E2;border:2px solid #221C14;border-radius:16px;padding:16px 16px 16px 26px;font-family:'Plus Jakarta Sans',Helvetica,Arial,sans-serif;font-size:36px;font-weight:800;letter-spacing:10px;color:#221C14;">{{ slice .Token 0 3 }}</td>
+              <td style="padding:0 12px;font-family:Helvetica,Arial,sans-serif;font-size:28px;font-weight:700;color:#B8A88A;">&ndash;</td>
+              <td class="code" style="background:#FFF6E2;border:2px solid #221C14;border-radius:16px;padding:16px 16px 16px 26px;font-family:'Plus Jakarta Sans',Helvetica,Arial,sans-serif;font-size:36px;font-weight:800;letter-spacing:10px;color:#221C14;">{{ slice .Token 3 }}</td>
+            </tr>
+          </table>
+        </td></tr>
+        <tr><td align="center" style="padding:6px 24px 34px;font-family:'Plus Jakarta Sans',Helvetica,Arial,sans-serif;font-size:13px;font-weight:700;color:#6B5A3E;">
+          Codul e valabil o oră.
+        </td></tr>
+
+        <!-- Safety note -->
+        <tr><td class="pad" style="padding:0 44px 40px;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+            <tr><td style="background:#FFF6E2;border-radius:16px;padding:16px 18px;font-family:'Plus Jakarta Sans',Helvetica,Arial,sans-serif;font-size:14px;line-height:1.55;color:#4A3C28;">
+              <strong style="color:#221C14;">Nu da codul nimănui.</strong> Echipa Beezly nu ți-l cere niciodată, nici la telefon, nici pe chat. Dacă n-ai cerut tu schimbarea, ignoră mailul: parola ta rămâne aceeași.
+            </td></tr>
+          </table>
+        </td></tr>
+
+      </table>
+    </td></tr>
+
+    <!-- Footer -->
+    <tr><td align="center" style="padding:26px 24px 0;font-family:'Plus Jakarta Sans',Helvetica,Arial,sans-serif;font-size:12px;line-height:1.7;color:#6B5A3E;">
+      <strong style="color:#221C14;">Beezly</strong> &middot; roiul de vecini harnici din București<br>
+      Ai o întrebare? Scrie-ne la <a href="mailto:support@beezly.ro" style="color:#221C14;font-weight:700;">support@beezly.ro</a>
+    </td></tr>
+
+  </table>
+</td></tr>
+</table>
+</body>
+</html>

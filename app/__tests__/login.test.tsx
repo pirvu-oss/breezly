@@ -9,12 +9,13 @@ const mockSetSession = jest.fn((_a?: unknown) => Promise.resolve({ error: null }
 const mockOpen = jest.fn((_u: string, _r: string) => Promise.resolve({ type: 'success', url: 'beezly://auth#access_token=AT&refresh_token=RT' } as { type: string; url?: string }));
 jest.mock('expo-web-browser', () => ({ openAuthSessionAsync: (u: string, r: string) => mockOpen(u, r) }));
 jest.mock('expo-linking', () => ({ createURL: (p: string) => `beezly://${p}` }));
+const mockResend = jest.fn((_a?: unknown) => Promise.resolve({ error: null as null | { status: number } }));
 const mockPassword = jest.fn((_a?: unknown) => Promise.resolve({ error: null as null | { code: string } }));
 jest.mock('@/lib/supabase', () => ({
   supabase: { auth: {
     verifyOtp: (a: unknown) => mockVerify(a),
     signUp: (a: unknown) => mockSignUp(a), signInWithOAuth: (a: unknown) => mockOAuth(a), setSession: (a: unknown) => mockSetSession(a), signInWithPassword: (a: unknown) => mockPassword(a),
-    resetPasswordForEmail: (a: unknown) => mockReset(a), updateUser: (a: unknown) => mockUpdateUser(a),
+    resetPasswordForEmail: (a: unknown) => mockReset(a), resend: (a: unknown) => mockResend(a), updateUser: (a: unknown) => mockUpdateUser(a),
   } },
 }));
 
@@ -49,6 +50,27 @@ describe('Login', () => {
     await fill({ 'Adresa de email': 'ana@test.ro', 'Număr de telefon': '0721 234 567', Parola: 'secret123', 'Repetă parola': 'secret123' });
     await fireEvent.press(screen.getByText('Creează contul'));
     expect(mockSignUp).toHaveBeenCalledWith({ email: 'ana@test.ro', password: 'secret123', options: { data: { phone: '+40721234567' } } });
+  });
+
+  it('confirms a new account with the 6-digit emailed code', async () => {
+    mockSignUp.mockResolvedValueOnce({ data: { session: null as never }, error: null });
+    await render(<Login />);
+    await fireEvent.press(screen.getByText('Înregistrează-te'));
+    await fill({ 'Adresa de email': 'ana@test.ro', 'Număr de telefon': '0721234567', Parola: 'secret123', 'Repetă parola': 'secret123' });
+    await fireEvent.press(screen.getByText('Creează contul'));
+    expect(await screen.findByText('Confirmă-ți contul')).toBeTruthy();
+    await fill({ 'Codul din email': '654321' });
+    await fireEvent.press(screen.getByText('Confirmă contul'));
+    expect(mockVerify).toHaveBeenCalledWith({ email: 'ana@test.ro', token: '654321', type: 'signup' });
+  });
+
+  it('sends a fresh confirm code when an unconfirmed account tries to sign in', async () => {
+    mockPassword.mockResolvedValueOnce({ error: { code: 'email_not_confirmed' } });
+    await render(<Login />);
+    await fill({ 'Adresa de email': 'ana@test.ro', Parola: 'secret123' });
+    await fireEvent.press(screen.getByText('Intră'));
+    expect(await screen.findByText('Confirmă-ți contul')).toBeTruthy();
+    expect(mockResend).toHaveBeenCalledWith({ type: 'signup', email: 'ana@test.ro' });
   });
 
   it.each([
@@ -96,12 +118,12 @@ describe('Login', () => {
     expect(await screen.findByText('Nu ai primit codul? Poți retrimite în 60 s')).toBeTruthy();
     await fill({ 'Codul din email': '123', 'Parola nouă': 'secret123', 'Repetă parola': 'secret123' });
     await fireEvent.press(screen.getByText('Schimbă parola'));
-    expect(await screen.findByText('Scrie codul din email')).toBeTruthy();
+    expect(await screen.findByText('Scrie cele 6 cifre din email')).toBeTruthy();
     expect(mockVerify).not.toHaveBeenCalled();
-    await fill({ 'Codul din email': '12345678' });
+    await fill({ 'Codul din email': '123 456' });
     await fireEvent.press(screen.getByText('Schimbă parola'));
     await act(async () => {});
-    expect(mockVerify).toHaveBeenCalledWith({ email: 'ana@test.ro', token: '12345678', type: 'recovery' });
+    expect(mockVerify).toHaveBeenCalledWith({ email: 'ana@test.ro', token: '123456', type: 'recovery' });
     expect(mockUpdateUser).toHaveBeenCalledWith({ password: 'secret123' });
   });
 

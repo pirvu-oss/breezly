@@ -4,12 +4,12 @@ import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { BeeMark } from '@/components/Hex';
-import { Body, Button, Card, ErrorText, Field, H1 } from '@/components/ui';
+import { Body, Button, Card, CodeField, ErrorText, Field, H1 } from '@/components/ui';
 import { normalizeRoPhone } from '@/lib/phone';
 import { supabase } from '@/lib/supabase';
 import { theme } from '@/lib/theme';
 
-type Mode = 'login' | 'signup' | 'forgot' | 'reset';
+type Mode = 'login' | 'signup' | 'confirm' | 'forgot' | 'reset';
 const RESEND_SECONDS = 60;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD = 8;
@@ -62,8 +62,8 @@ export default function Login() {
     setError(''); setBusy(true);
     const { error } = await supabase.auth.signInWithPassword({ email: e, password });
     setBusy(false);
-    if (error) setError(error.code === 'email_not_confirmed'
-      ? 'Confirmă mai întâi adresa de email din mesajul primit.' : 'Email sau parolă greșită');
+    if (error?.code === 'email_not_confirmed') return sendSignupCode();
+    if (error) setError('Email sau parolă greșită');
   }
 
   async function signUp() {
@@ -79,8 +79,35 @@ export default function Login() {
     setBusy(false);
     if (error) return setError(error.code === 'user_already_exists'
       ? 'Există deja un cont cu acest email. Intră în cont.' : 'Nu am putut crea contul. Încearcă din nou.');
-    // Only when "Confirm email" is on in Supabase: no session until the link is clicked.
-    if (!data.session) setError('Ți-am trimis un email de confirmare. Apasă linkul din el, apoi intră.');
+    // Only when "Confirm email" is on in Supabase: no session until the emailed code is typed in.
+    if (!data.session) waitForCode('confirm', e);
+  }
+
+  function waitForCode(m: Mode, e: string) {
+    setMode(m); setCode('');
+    setInfo(`Ți-am trimis un cod de 6 cifre la ${e}. Dacă nu-l vezi, uită-te și în Spam.`);
+    setWait(RESEND_SECONDS);
+  }
+
+  // The "Confirm signup" email template sends {{ .Token }}, like the reset one.
+  async function sendSignupCode() {
+    const e = email.trim().toLowerCase();
+    setError(''); setBusy(true);
+    const { error } = await supabase.auth.resend({ type: 'signup', email: e });
+    setBusy(false);
+    if (error) return setError(error.status === 429
+      ? 'Prea multe încercări. Așteaptă puțin și încearcă din nou.' : 'Nu am putut trimite codul. Încearcă din nou.');
+    waitForCode('confirm', e);
+  }
+
+  async function confirmEmail() {
+    const e = email.trim().toLowerCase();
+    if (!/^\d{6}$/.test(code)) return setError('Scrie cele 6 cifre din email');
+    setError(''); setBusy(true);
+    // On success verifyOtp signs the person in and the root layout moves on.
+    const { error } = await supabase.auth.verifyOtp({ email: e, token: code, type: 'signup' });
+    setBusy(false);
+    if (error) setError('Cod greșit sau expirat');
   }
 
   // The "Reset Password" email template sends {{ .Token }}, so the person types the code here.
@@ -92,15 +119,13 @@ export default function Login() {
     setBusy(false);
     if (error) return setError(error.status === 429
       ? 'Prea multe încercări. Așteaptă puțin și încearcă din nou.' : 'Nu am putut trimite codul. Încearcă din nou.');
-    setMode('reset');
-    setInfo(`Ți-am trimis un cod la ${e}. Dacă nu-l vezi, uită-te și în Spam.`);
-    setWait(RESEND_SECONDS);
+    waitForCode('reset', e);
   }
 
   async function resetPassword() {
     const e = email.trim().toLowerCase();
-    const token = code.trim();
-    if (!/^\d{6,8}$/.test(token)) return setError('Scrie codul din email');
+    const token = code;
+    if (!/^\d{6}$/.test(token)) return setError('Scrie cele 6 cifre din email');
     if (password.length < MIN_PASSWORD) return setError(`Parola are cel puțin ${MIN_PASSWORD} caractere`);
     if (password !== password2) return setError('Parolele nu se potrivesc');
     setError(''); setBusy(true);
@@ -127,6 +152,13 @@ export default function Login() {
       <Text style={muted}>{q}{' '}<Text accessibilityRole="button" onPress={onPress} style={link}>{action}</Text></Text>
     </>
   );
+  const resendRow = (onPress: () => void) => wait > 0
+    ? (<>
+        <View style={{ height: 1, backgroundColor: theme.line, marginTop: 20, marginBottom: 16 }} />
+        <Text style={muted}>Nu ai primit codul? Poți retrimite în {wait} s</Text>
+      </>)
+    : footer('Nu ai primit codul?', 'Retrimite', onPress);
+  const codeField = <CodeField label="Codul din email" value={code} onChangeText={setCode} />;
   const emailField = <Field label="Adresa de email" value={email} onChangeText={setEmail} keyboardType="email-address"
     autoCapitalize="none" autoComplete="email" textContentType="emailAddress" placeholder="Scrie emailul" />;
   const newPassword = (label: string) => (
@@ -206,6 +238,19 @@ export default function Login() {
             </>
           )}
 
+          {mode === 'confirm' && (
+            <>
+              <H1>Confirmă-ți contul</H1>
+              <Body muted style={{ marginBottom: 18 }}>{info}</Body>
+              {codeField}
+              <Button title="Confirmă contul" onPress={confirmEmail} busy={busy} />
+              <ErrorText>{error}</ErrorText>
+              {resendRow(sendSignupCode)}
+              <Text accessibilityRole="button" onPress={() => switchTo('signup')}
+                style={[link, { fontSize: 13, textAlign: 'center', marginTop: 12 }]}>Schimbă emailul</Text>
+            </>
+          )}
+
           {mode === 'forgot' && (
             <>
               <H1>Ai uitat parola?</H1>
@@ -221,17 +266,11 @@ export default function Login() {
             <>
               <H1>Parolă nouă</H1>
               <Body muted style={{ marginBottom: 18 }}>{info}</Body>
-              <Field label="Codul din email" value={code} onChangeText={setCode} keyboardType="number-pad" maxLength={8}
-                autoComplete="one-time-code" textContentType="oneTimeCode" placeholder="12345678" />
+              {codeField}
               {newPassword('Parola nouă')}
               <Button title="Schimbă parola" onPress={resetPassword} busy={busy} />
               <ErrorText>{error}</ErrorText>
-              {wait > 0
-                ? (<>
-                    <View style={{ height: 1, backgroundColor: theme.line, marginTop: 20, marginBottom: 16 }} />
-                    <Text style={muted}>Nu ai primit codul? Poți retrimite în {wait} s</Text>
-                  </>)
-                : footer('Nu ai primit codul?', 'Retrimite', sendResetCode)}
+              {resendRow(sendResetCode)}
               <Text accessibilityRole="button" onPress={() => switchTo('forgot')}
                 style={[link, { fontSize: 13, textAlign: 'center', marginTop: 12 }]}>Schimbă emailul</Text>
             </>
