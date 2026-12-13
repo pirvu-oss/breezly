@@ -108,23 +108,46 @@ describe('Login', () => {
     expect(mockSetSession).not.toHaveBeenCalled();
   });
 
-  it('resets a forgotten password with the emailed code', async () => {
+  it('resets a forgotten password in three steps', async () => {
     await render(<Login />);
     await fill({ 'Adresa de email': ' Ana@Test.ro ' });
     await fireEvent.press(screen.getByText('Ai uitat parola?'));
     expect(screen.getByLabelText('Adresa de email').props.value).toBe(' Ana@Test.ro ');
     await fireEvent.press(screen.getByText('Trimite codul'));
     expect(mockReset).toHaveBeenCalledWith('ana@test.ro');
-    expect(await screen.findByText('Nu ai primit codul? Poți retrimite în 60 s')).toBeTruthy();
-    await fill({ 'Codul din email': '123', 'Parola nouă': 'secret123', 'Repetă parola': 'secret123' });
-    await fireEvent.press(screen.getByText('Schimbă parola'));
+    expect(await screen.findByText('Scrie codul')).toBeTruthy();
+    expect(screen.getByText('Nu ai primit codul? Poți retrimite în 60 s')).toBeTruthy();
+    expect(screen.queryByLabelText('Parola nouă')).toBeNull();
+    await fill({ 'Codul din email': '12345' });
+    await fireEvent.press(screen.getByText('Continuă'));
     expect(await screen.findByText('Scrie cele 6 cifre din email')).toBeTruthy();
-    expect(mockVerify).not.toHaveBeenCalled();
     await fill({ 'Codul din email': '123 456' });
+    await fireEvent.press(screen.getByText('Continuă'));
+    expect(await screen.findByText('Alege parola nouă')).toBeTruthy();
+    expect(mockVerify).not.toHaveBeenCalled();
+    await fill({ 'Parola nouă': 'secret123', 'Repetă parola': 'secret124' });
+    await fireEvent.press(screen.getByText('Schimbă parola'));
+    expect(await screen.findByText('Parolele nu se potrivesc')).toBeTruthy();
+    await fill({ 'Repetă parola': 'secret123' });
     await fireEvent.press(screen.getByText('Schimbă parola'));
     await act(async () => {});
     expect(mockVerify).toHaveBeenCalledWith({ email: 'ana@test.ro', token: '123456', type: 'recovery' });
     expect(mockUpdateUser).toHaveBeenCalledWith({ password: 'secret123' });
+  });
+
+  it('sends a wrong code back to the code step, without changing the password', async () => {
+    mockVerify.mockResolvedValueOnce({ error: { message: 'bad' } } as never);
+    await render(<Login />);
+    await fill({ 'Adresa de email': 'ana@test.ro' });
+    await fireEvent.press(screen.getByText('Ai uitat parola?'));
+    await fireEvent.press(screen.getByText('Trimite codul'));
+    await fill({ 'Codul din email': '654321' });
+    await fireEvent.press(await screen.findByText('Continuă'));
+    await fill({ 'Parola nouă': 'secret123', 'Repetă parola': 'secret123' });
+    await fireEvent.press(screen.getByText('Schimbă parola'));
+    expect(await screen.findByText('Cod greșit sau expirat')).toBeTruthy();
+    expect(screen.getByText('Scrie codul')).toBeTruthy();
+    expect(mockUpdateUser).not.toHaveBeenCalled();
   });
 
   it('lets the code be sent again only after 60 seconds', async () => {
