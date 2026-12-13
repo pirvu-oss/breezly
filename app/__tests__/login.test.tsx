@@ -1,9 +1,10 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
-const mockSignIn = jest.fn((_a?: unknown) => Promise.resolve({ error: null }));
 const mockVerify = jest.fn((_a?: unknown) => Promise.resolve({ error: null }));
 const mockSignUp = jest.fn((_a?: unknown) => Promise.resolve({ data: { session: {} }, error: null as null | { code: string } }));
 const mockOAuth = jest.fn((_a?: unknown) => Promise.resolve({ data: { url: 'https://x.supabase.co/auth/v1/authorize?provider=google' }, error: null }));
+const mockReset = jest.fn((_a?: unknown) => Promise.resolve({ error: null as null | { status: number } }));
+const mockUpdateUser = jest.fn((_a?: unknown) => Promise.resolve({ error: null }));
 const mockSetSession = jest.fn((_a?: unknown) => Promise.resolve({ error: null }));
 const mockOpen = jest.fn((_u: string, _r: string) => Promise.resolve({ type: 'success', url: 'beezly://auth#access_token=AT&refresh_token=RT' } as { type: string; url?: string }));
 jest.mock('expo-web-browser', () => ({ openAuthSessionAsync: (u: string, r: string) => mockOpen(u, r) }));
@@ -11,8 +12,9 @@ jest.mock('expo-linking', () => ({ createURL: (p: string) => `beezly://${p}` }))
 const mockPassword = jest.fn((_a?: unknown) => Promise.resolve({ error: null as null | { code: string } }));
 jest.mock('@/lib/supabase', () => ({
   supabase: { auth: {
-    signInWithOtp: (a: unknown) => mockSignIn(a), verifyOtp: (a: unknown) => mockVerify(a),
+    verifyOtp: (a: unknown) => mockVerify(a),
     signUp: (a: unknown) => mockSignUp(a), signInWithOAuth: (a: unknown) => mockOAuth(a), setSession: (a: unknown) => mockSetSession(a), signInWithPassword: (a: unknown) => mockPassword(a),
+    resetPasswordForEmail: (a: unknown) => mockReset(a), updateUser: (a: unknown) => mockUpdateUser(a),
   } },
 }));
 
@@ -28,35 +30,35 @@ describe('Login', () => {
 
   it('signs in with email and password', async () => {
     await render(<Login />);
-    await fill({ Email: ' Ana@Test.ro ', Parola: 'secret123' });
-    await fireEvent.press(screen.getByText('Intră în cont'));
+    await fill({ 'Adresa de email': ' Ana@Test.ro ', Parola: 'secret123' });
+    await fireEvent.press(screen.getByText('Intră'));
     expect(mockPassword).toHaveBeenCalledWith({ email: 'ana@test.ro', password: 'secret123' });
   });
 
   it('shows a plain error on a wrong password', async () => {
     mockPassword.mockResolvedValueOnce({ error: { code: 'invalid_credentials' } });
     await render(<Login />);
-    await fill({ Email: 'ana@test.ro', Parola: 'gresit' });
-    await fireEvent.press(screen.getByText('Intră în cont'));
+    await fill({ 'Adresa de email': 'ana@test.ro', Parola: 'gresit' });
+    await fireEvent.press(screen.getByText('Intră'));
     expect(await screen.findByText('Email sau parolă greșită')).toBeTruthy();
   });
 
   it('creates an account with email, +40 phone and password', async () => {
     await render(<Login />);
-    await fireEvent.press(screen.getByText('Cont nou'));
-    await fill({ Email: 'ana@test.ro', 'Număr de telefon': '0721 234 567', Parola: 'secret123', 'Repetă parola': 'secret123' });
+    await fireEvent.press(screen.getByText('Înregistrează-te'));
+    await fill({ 'Adresa de email': 'ana@test.ro', 'Număr de telefon': '0721 234 567', Parola: 'secret123', 'Repetă parola': 'secret123' });
     await fireEvent.press(screen.getByText('Creează contul'));
     expect(mockSignUp).toHaveBeenCalledWith({ email: 'ana@test.ro', password: 'secret123', options: { data: { phone: '+40721234567' } } });
   });
 
   it.each([
-    [{ Email: 'ana', 'Număr de telefon': '0721234567', Parola: 'secret123', 'Repetă parola': 'secret123' }, 'Email invalid'],
-    [{ Email: 'ana@test.ro', 'Număr de telefon': '123', Parola: 'secret123', 'Repetă parola': 'secret123' }, 'Număr de telefon invalid'],
-    [{ Email: 'ana@test.ro', 'Număr de telefon': '0721234567', Parola: 'scurt', 'Repetă parola': 'scurt' }, 'Parola are cel puțin 8 caractere'],
-    [{ Email: 'ana@test.ro', 'Număr de telefon': '0721234567', Parola: 'secret123', 'Repetă parola': 'secret124' }, 'Parolele nu se potrivesc'],
+    [{ 'Adresa de email': 'ana', 'Număr de telefon': '0721234567', Parola: 'secret123', 'Repetă parola': 'secret123' }, 'Email invalid'],
+    [{ 'Adresa de email': 'ana@test.ro', 'Număr de telefon': '123', Parola: 'secret123', 'Repetă parola': 'secret123' }, 'Număr de telefon invalid'],
+    [{ 'Adresa de email': 'ana@test.ro', 'Număr de telefon': '0721234567', Parola: 'scurt', 'Repetă parola': 'scurt' }, 'Parola are cel puțin 8 caractere'],
+    [{ 'Adresa de email': 'ana@test.ro', 'Număr de telefon': '0721234567', Parola: 'secret123', 'Repetă parola': 'secret124' }, 'Parolele nu se potrivesc'],
   ])('rejects bad signup input without calling Supabase (%#)', async (fields, msg) => {
     await render(<Login />);
-    await fireEvent.press(screen.getByText('Cont nou'));
+    await fireEvent.press(screen.getByText('Înregistrează-te'));
     await fill(fields);
     await fireEvent.press(screen.getByText('Creează contul'));
     expect(await screen.findByText(msg)).toBeTruthy();
@@ -65,7 +67,7 @@ describe('Login', () => {
 
   it('signs in with Google through the browser and keeps the returned session', async () => {
     await render(<Login />);
-    await fireEvent.press(screen.getByText('Continuă cu Google'));
+    await fireEvent.press(screen.getByLabelText('Continuă cu Google'));
     await act(async () => {});
     expect(mockOAuth).toHaveBeenCalledWith({ provider: 'google', options: { redirectTo: 'beezly://auth', skipBrowserRedirect: true } });
     expect(mockOpen).toHaveBeenCalledWith('https://x.supabase.co/auth/v1/authorize?provider=google', 'beezly://auth');
@@ -75,26 +77,50 @@ describe('Login', () => {
   it('says nothing when the person closes the browser, and errors when tokens are missing', async () => {
     mockOpen.mockResolvedValueOnce({ type: 'cancel' });
     await render(<Login />);
-    await fireEvent.press(screen.getByText('Continuă cu Apple'));
+    await fireEvent.press(screen.getByLabelText('Continuă cu Apple'));
     await act(async () => {});
     expect(screen.queryByRole('alert')).toBeNull();
     mockOpen.mockResolvedValueOnce({ type: 'success', url: 'beezly://auth#error=access_denied' });
-    await fireEvent.press(screen.getByText('Continuă cu Facebook'));
+    await fireEvent.press(screen.getByLabelText('Continuă cu Facebook'));
     expect(await screen.findByText('Conectarea nu a reușit. Încearcă din nou.')).toBeTruthy();
     expect(mockSetSession).not.toHaveBeenCalled();
   });
 
-  it('still offers SMS sign-in: rejects a bad phone, sends to +407xx…', async () => {
+  it('resets a forgotten password with the emailed code', async () => {
     await render(<Login />);
-    await fireEvent.press(screen.getByText('Intră cu cod SMS'));
-    await fill({ 'Număr de telefon': '+4072123' });
+    await fill({ 'Adresa de email': ' Ana@Test.ro ' });
+    await fireEvent.press(screen.getByText('Ai uitat parola?'));
+    expect(screen.getByLabelText('Adresa de email').props.value).toBe(' Ana@Test.ro ');
     await fireEvent.press(screen.getByText('Trimite codul'));
-    expect(await screen.findByText('Număr de telefon invalid')).toBeTruthy();
-    expect(mockSignIn).not.toHaveBeenCalled();
-    await fill({ 'Număr de telefon': '0721 234 567' });
+    expect(mockReset).toHaveBeenCalledWith('ana@test.ro');
+    expect(await screen.findByText('Nu ai primit codul? Poți retrimite în 60 s')).toBeTruthy();
+    await fill({ 'Codul din email': '123', 'Parola nouă': 'secret123', 'Repetă parola': 'secret123' });
+    await fireEvent.press(screen.getByText('Schimbă parola'));
+    expect(await screen.findByText('Scrie codul din email')).toBeTruthy();
+    expect(mockVerify).not.toHaveBeenCalled();
+    await fill({ 'Codul din email': '12345678' });
+    await fireEvent.press(screen.getByText('Schimbă parola'));
+    await act(async () => {});
+    expect(mockVerify).toHaveBeenCalledWith({ email: 'ana@test.ro', token: '12345678', type: 'recovery' });
+    expect(mockUpdateUser).toHaveBeenCalledWith({ password: 'secret123' });
+  });
+
+  it('lets the code be sent again only after 60 seconds', async () => {
+    jest.useFakeTimers();
+    await render(<Login />);
+    await fireEvent.press(screen.getByText('Ai uitat parola?'));
+    await fill({ 'Adresa de email': 'ana@test.ro' });
     await fireEvent.press(screen.getByText('Trimite codul'));
-    expect(await screen.findByLabelText('Codul din SMS')).toBeTruthy();
-    expect(mockSignIn).toHaveBeenCalledWith({ phone: '+40721234567' });
+    expect(screen.queryByText('Retrimite')).toBeNull();
+    for (let k = 0; k < 60; k++) await act(async () => { jest.advanceTimersByTime(1000); });
+    await fireEvent.press(screen.getByText('Retrimite'));
+    expect(mockReset).toHaveBeenCalledTimes(2);
+    jest.useRealTimers();
+  });
+
+  it('has no SMS sign-in any more', async () => {
+    await render(<Login />);
+    expect(screen.queryByText('Intră cu cod SMS')).toBeNull();
   });
 });
 
