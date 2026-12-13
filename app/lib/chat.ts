@@ -1,6 +1,19 @@
 import { supabase } from '@/lib/supabase';
 
-export type Message = { id: number; task_id: string; sender_id: string; body: string | null; image_path: string | null; created_at: string };
+/** Quick actions travel as messages with a kind, so they show specially and push with their own title. */
+export type MessageKind = 'text' | 'photo_request' | 'ok_check' | 'ok' | 'issue';
+export type Message = {
+  id: number; task_id: string; sender_id: string; body: string | null; image_path: string | null; created_at: string; kind?: MessageKind;
+};
+
+/** What the walker can report in one tap (the owner sees it highlighted). */
+export const ISSUES = [
+  'Șchiopătează / îl doare piciorul',
+  'A mâncat ceva de pe jos',
+  'S-a speriat și trage tare',
+  'Vreme rea, scurtez plimbarea',
+  'A făcut diaree / a vomitat',
+];
 
 /** Same rule as the database: chat is writable only while the task is still moving. */
 export const CHAT_WRITABLE = ['needs_client_auth', 'accepted', 'done', 'disputed'];
@@ -19,8 +32,8 @@ export function onNewMessage(taskId: string, cb: (m: Message) => void): () => vo
   return () => { supabase.removeChannel(ch); };
 }
 
-export async function sendText(taskId: string, me: string, body: string): Promise<void> {
-  const { error } = await supabase.from('messages').insert({ task_id: taskId, sender_id: me, body });
+export async function sendText(taskId: string, me: string, body: string, kind?: MessageKind): Promise<void> {
+  const { error } = await supabase.from('messages').insert({ task_id: taskId, sender_id: me, body, ...(kind ? { kind } : {}) });
   if (error) throw new Error('Mesajul nu a plecat. Încearcă din nou.');
 }
 

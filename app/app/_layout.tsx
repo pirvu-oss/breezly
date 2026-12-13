@@ -8,6 +8,8 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
 import 'react-native-reanimated';
 import { BeeIntro } from '@/components/BeeIntro';
+// Registers the background GPS task for live walks; must load before any screen.
+import '@/lib/walkTask';
 import { Body, Button, H1, Screen } from '@/components/ui';
 import { useAccountGate } from '@/lib/account';
 import { registerForPush } from '@/lib/push';

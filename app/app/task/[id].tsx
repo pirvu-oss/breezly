@@ -2,16 +2,18 @@ import { handleNextAction } from '@stripe/stripe-react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Linking, ScrollView, Share, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, Share, Text, View } from 'react-native';
 import { PrivatePhoto } from '@/components/PrivatePhoto';
 import { ReportButton } from '@/components/ReportButton';
 import { ReviewForm } from '@/components/ReviewForm';
-import { STATUS_RO, type TaskRow, when } from '@/components/TaskCard';
-import { Body, Button, Card, ErrorText, Field, H1 } from '@/components/ui';
+import { StatusSteps, type TaskRow, when } from '@/components/TaskCard';
+import { Avatar, Body, Button, Card, ErrorText, Field, H1 } from '@/components/ui';
+import { WalkCard } from '@/components/WalkCard';
 import { type Coords, currentCoords, mapsLink } from '@/lib/location';
 import { validateReceipt } from '@/lib/money';
 import { ensureStripe } from '@/lib/stripe';
 import { callFn, supabase } from '@/lib/supabase';
+import { endWalk } from '@/lib/walk';
 import { lei, theme } from '@/lib/theme';
 
 const toBani = (s: string) => (/^\d+([.,]\d{1,2})?$/.test(s.trim()) ? Math.round(parseFloat(s.replace(',', '.')) * 100) : NaN);
@@ -25,7 +27,8 @@ export default function TaskScreen() {
   const [busy, setBusy] = useState(false);
   const [receipt, setReceipt] = useState<{ uri: string; amount: string } | null>(null);
   const [dispute, setDispute] = useState<string | null>(null);
-  const [other, setOther] = useState<{ id: string; name: string } | null>(null);
+  const [other, setOther] = useState<{ id: string; name: string; avatar: string | null } | null>(null);
+  const [myPhoto, setMyPhoto] = useState<string | null>(null);
   const [reviewed, setReviewed] = useState(true);
   const [disputePhotos, setDisputePhotos] = useState<string[]>([]);
   const [sos, setSos] = useState<Coords | 'none' | null>(null);
@@ -36,13 +39,16 @@ export default function TaskScreen() {
     const { data } = await supabase.from('tasks').select('*, categories(name_ro, requires_receipt)').eq('id', id).maybeSingle();
     setT(data ? { ...data, requires_receipt: data.categories?.requires_receipt } : null);
     const uid = u.user?.id;
+    if (uid) supabase.from('profiles').select('avatar_status').eq('id', uid).maybeSingle()
+      .then(({ data: me }) => setMyPhoto(me?.avatar_status ?? null));
     if (data?.provider_id && uid && (uid === data.client_id || uid === data.provider_id)) {
       const otherId = uid === data.client_id ? data.provider_id : data.client_id;
-      const [{ data: name }, { count }] = await Promise.all([
+      const [{ data: name }, { count }, { data: avatar }] = await Promise.all([
         supabase.rpc('public_name', { p_id: otherId }),
         supabase.from('reviews').select('task_id', { count: 'exact', head: true }).eq('task_id', id).eq('author_id', uid),
+        supabase.rpc('public_avatar', { p_id: otherId }),
       ]);
-      setOther({ id: otherId, name: name ?? '' });
+      setOther({ id: otherId, name: name ?? '', avatar: typeof avatar === 'string' ? avatar : null });
       setReviewed((count ?? 0) > 0);
     }
   }, [id]);
@@ -107,6 +113,9 @@ export default function TaskScreen() {
   }
 
   const markDone = () => act(async () => {
+    // Dog walks: the owner must be able to see the route, so the walk is started before and ended with "Gata".
+    if (t!.category_id === 'pets' && !t!.walk_started_at) throw new Error('Pornește întâi plimbarea live, ca stăpânul să vadă traseul.');
+    if (t!.walk_started_at && !t!.walk_ended_at) await endWalk(id);
     let body: Record<string, unknown> = { taskId: id };
     if (t!.requires_receipt) {
       if (!receipt?.uri) throw new Error('Fă o poză bonului.');
@@ -144,7 +153,7 @@ export default function TaskScreen() {
   return (
     <ScrollView style={{ backgroundColor: theme.cream }} contentContainerStyle={{ padding: 20, paddingBottom: 60 }}>
       <Stack.Screen options={{ title: t.categories?.name_ro ?? 'Task' }} />
-      <Text style={{ fontFamily: theme.font.bold, color: theme.muted }}>{STATUS_RO[t.status]}</Text>
+      <StatusSteps status={t.status} />
       <H1>{t.description}</H1>
       <Card>
         <Body>🕑 {when(t.scheduled_at)}</Body>
@@ -157,14 +166,20 @@ export default function TaskScreen() {
 
       {other && (
         <Card>
-          <Body muted>{isClient ? 'Prestator' : 'Client'}</Body>
-          <Text accessibilityRole="link" onPress={() => router.push(`/user/${other.id}`)}
-            style={{ fontFamily: theme.font.black, fontSize: 18, color: theme.ink }}>{other.name} ›</Text>
+          <Pressable accessibilityRole="link" onPress={() => router.push(`/user/${other.id}`)}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <Avatar name={other.name} path={other.avatar} size={48} />
+            <View style={{ flex: 1 }}>
+              <Body muted style={{ fontSize: 13 }}>{isClient ? 'Prestator' : 'Client'}</Body>
+              <Text style={{ fontFamily: theme.font.black, fontSize: 18, color: theme.ink }}>{other.name} ›</Text>
+            </View>
+          </Pressable>
           {t.status !== 'cancelled' && t.status !== 'expired' && (
             <Button title="💬 Mesaje" variant="ghost" onPress={() => router.push(`/chat/${t.id}`)} />
           )}
         </Card>
       )}
+      {(isClient || isProvider) && <WalkCard t={t} isClient={isClient} isProvider={isProvider} onChange={load} />}
       {other && t.status === 'accepted' && (
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <View style={{ flex: 1 }}><Button title="Distribuie task-ul" variant="ghost" onPress={shareTask} /></View>
@@ -192,7 +207,15 @@ export default function TaskScreen() {
         : t.requested_provider_id === me && <Body>Clientul ți-a cerut ție ajutorul. Ai 2 ore să accepți.</Body>)}
       {canReview && me && other && <ReviewForm taskId={t.id} me={me} otherName={other.name} onDone={() => setReviewed(true)} />}
 
-      {!isClient && !isProvider && t.status === 'open' && <Button title="Accept" variant="ink" busy={busy} onPress={accept} />}
+      {!isClient && !isProvider && t.status === 'open' && (myPhoto === 'approved'
+        ? <Button title="Accept" variant="ink" busy={busy} onPress={accept} />
+        : (
+          <Card style={{ backgroundColor: theme.honeyPale }}>
+            <Body>{myPhoto === 'pending' ? 'Poza ta de profil e în verificare. După aprobare poți accepta task-uri.'
+              : 'Adaugă o poză de profil ca să poți accepta task-uri. Vecinii vor să știe cine vine.'}</Body>
+            {myPhoto !== 'pending' && <Button title="Adaugă poza" variant="ink" onPress={() => router.push('/profile')} />}
+          </Card>
+        ))}
 
       {isClient && t.status === 'needs_client_auth' && (
         <>

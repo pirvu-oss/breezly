@@ -33,6 +33,9 @@ jest.mock('@/lib/location', () => ({
 jest.mock('@/lib/stripe', () => ({ ensureStripe: jest.fn() }));
 jest.mock('@stripe/stripe-react-native', () => ({ handleNextAction: jest.fn() }));
 jest.mock('expo-image-picker', () => ({}));
+// The map and GPS are native; the walk card has its own tests.
+jest.mock('@/components/WalkCard', () => ({ WalkCard: () => null }));
+jest.mock('@/lib/walk', () => ({ endWalk: jest.fn() }));
 const mockBack = jest.fn();
 jest.mock('expo-router', () => {
   const { useEffect } = jest.requireActual('react');
