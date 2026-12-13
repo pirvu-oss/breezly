@@ -58,6 +58,7 @@ export default function ProfileTab() {
       <Field label="Numele tău" value={name} onChangeText={setName} placeholder="Ex.: Ana Popescu" onBlur={saveName} />
       <Body muted style={{ fontSize: 13, marginTop: -8 }}>Vecinii văd doar prenumele și inițiala.</Body>
       <ErrorText>{nameErr}</ErrorText>
+      {p?.is_provider && <Button title="💛 Portofel · retrage banii" variant="honey" onPress={() => router.push('/wallet')} />}
       {p && <Button title="Profilul meu public" variant="ghost" onPress={() => router.push(`/user/${p.id}`)} />}
       {!(p?.id_verified && p.payouts_enabled) && (
         <Button title={p?.is_provider ? 'Continuă verificarea' : 'Devino prestator'} variant="ink" onPress={() => router.push('/provider/onboard')} />

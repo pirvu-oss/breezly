@@ -78,6 +78,7 @@ function App({ onReady }: { onReady: () => void }) {
           <Stack.Screen name="task/new" options={{ ...darkHeader, title: '', presentation: 'modal' }} />
           <Stack.Screen name="task/[id]" options={{ title: 'Task' }} />
           <Stack.Screen name="provider/onboard" options={{ title: 'Devino prestator' }} />
+          <Stack.Screen name="wallet" options={{ title: 'Portofel' }} />
           <Stack.Screen name="delete-account" options={{ title: 'Șterge contul' }} />
           <Stack.Screen name="chat/[taskId]" options={{ title: 'Mesaje' }} />
           <Stack.Screen name="user/[id]" options={{ ...darkHeader, title: '' }} />

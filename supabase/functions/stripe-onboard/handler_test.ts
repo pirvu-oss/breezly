@@ -42,3 +42,10 @@ Deno.test("review #5: transfers-only account uses the recipient service agreemen
   const p = calls.find((c) => c.method === "accounts.create")!.args[0] as Record<string, any>;
   assertEquals(p.tos_acceptance, { service_agreement: "recipient" });
 });
+
+Deno.test("new accounts keep earnings until the provider withdraws (manual payouts)", async () => {
+  const { db, stripe, calls } = setup();
+  await onboard("u1", { db, stripe });
+  const p = calls.find((c) => c.method === "accounts.create")!.args[0] as Record<string, any>;
+  assertEquals(p.settings, { payouts: { schedule: { interval: "manual" } } });
+});
