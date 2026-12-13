@@ -112,7 +112,7 @@ const s = StyleSheet.create({
   codeBoxOn: { borderWidth: 2, borderColor: theme.ink },
   codeDigit: { fontFamily: theme.font.black, fontSize: 24, color: theme.ink },
   codeDash: { fontFamily: theme.font.black, fontSize: 20, color: theme.muted, marginHorizontal: 2 },
-  codeInput: { ...StyleSheet.absoluteFillObject, color: 'transparent', backgroundColor: 'transparent', fontSize: 16 },
+  codeInput: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, color: 'transparent', backgroundColor: 'transparent', fontSize: 16 },
   btn: { borderRadius: theme.radius.pill, paddingVertical: 16, alignItems: 'center', marginTop: 8 },
   btnText: { fontFamily: theme.font.black, fontSize: 16 },
   error: { fontFamily: theme.font.medium, color: theme.danger, marginTop: 8 },
