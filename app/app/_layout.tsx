@@ -1,6 +1,7 @@
 import {
   PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJakartaSans_700Bold, PlusJakartaSans_800ExtraBold, useFonts,
 } from '@expo-google-fonts/plus-jakarta-sans';
+import { Pacifico_400Regular } from '@expo-google-fonts/pacifico';
 import * as Notifications from 'expo-notifications';
 import { DefaultTheme, router, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -31,7 +32,7 @@ export default function RootLayout() {
 
 function App({ onReady }: { onReady: () => void }) {
   const [loaded, error] = useFonts({
-    PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJakartaSans_700Bold, PlusJakartaSans_800ExtraBold,
+    PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJakartaSans_700Bold, PlusJakartaSans_800ExtraBold, Pacifico_400Regular,
   });
   const session = useSession();
   const gate = useAccountGate(session);
