@@ -43,7 +43,7 @@ export function WalkMap({ taskId, live, onMetres }: { taskId: string; live: bool
   return (
     <View style={s.wrap}>
       <MapView ref={map} style={StyleSheet.absoluteFill} initialRegion={last ? { ...toLatLng(last), latitudeDelta: 0.01, longitudeDelta: 0.01 } : S3}
-        userInterfaceStyle="light" showsPointsOfInterest={false} toolbarEnabled={false} accessibilityLabel="Harta plimbării">
+        userInterfaceStyle="light" showsPointsOfInterests={false} toolbarEnabled={false} accessibilityLabel="Harta plimbării">
         {pts.length > 1 && <Polyline coordinates={pts.map(toLatLng)} strokeColor="#E89B00" strokeWidth={5} lineCap="round" lineJoin="round" />}
         {pts[0] && pts.length > 1 && (
           <Marker coordinate={toLatLng(pts[0])} anchor={{ x: 0.5, y: 0.5 }} tracksViewChanges={false}>
