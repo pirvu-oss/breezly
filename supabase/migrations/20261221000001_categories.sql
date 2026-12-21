@@ -7,6 +7,6 @@ insert into public.categories (id, name_ro, requires_receipt) values
   ('pets', 'Plimbări animale & Pet care', false),
   ('pharmacy', 'Farmacie (fără rețetă)', true),
   ('parcels', 'Colete & Retururi', false),
-  ('queue', 'Stat la coadă & Acte', false),
+  ('queue', 'Cozi ('queue', 'Stat la coadă & Acte', false) Acte', false),
   ('homecare', 'Plante & Casa în concediu', false)
 on conflict (id) do update set name_ro = excluded.name_ro, requires_receipt = excluded.requires_receipt;
