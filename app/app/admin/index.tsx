@@ -9,8 +9,8 @@ import { supabase } from '@/lib/supabase';
 import { theme } from '@/lib/theme';
 
 // The database lets only an admin read these queues and run these actions; this screen is just the view.
-type Tab = 'disputes' | 'reports' | 'providers' | 'photos' | 'dac7';
-const TABS: [Tab, string][] = [['disputes', 'Reclamații'], ['reports', 'Raportări'], ['providers', 'Prestatori'], ['photos', 'Poze'], ['dac7', 'DAC7']];
+type Tab = 'disputes' | 'reports' | 'providers' | 'photos' | 'dac7' | 'categories';
+const TABS: [Tab, string][] = [['disputes', 'Reclamații'], ['reports', 'Raportări'], ['providers', 'Prestatori'], ['photos', 'Poze'], ['dac7', 'DAC7'], ['categories', 'Categorii']];
 type PendingPhoto = { id: string; full_name: string | null; avatar_path: string };
 
 type Report = { id: number; target_type: string; target_id: string; reason: string; details: string | null; created_at: string };
@@ -43,7 +43,7 @@ export default function Admin() {
   useFocusEffect(load);
 
   const count: Record<Tab, number | null> = { disputes: disputes.length, reports: reports.length,
-    providers: providers.filter((p) => !p.id_verified).length, photos: photos.length, dac7: null };
+    providers: providers.filter((p) => !p.id_verified).length, photos: photos.length, dac7: null, categories: null };
   return (
     <ScrollView style={{ backgroundColor: theme.cream }} contentContainerStyle={{ padding: 20, paddingBottom: 60 }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 16 }}>
@@ -73,6 +73,7 @@ export default function Admin() {
         ? photos.map((p) => <PhotoCard key={p.id} p={p} onDone={load} />)
         : <Body muted>Nicio poză de verificat.</Body>)}
       {tab === 'dac7' && <Dac7Export />}
+      {tab === 'categories' && <Categories />}
     </ScrollView>
   );
 }
@@ -198,5 +199,35 @@ function Dac7Export() {
       <Button title="Exportă CSV" variant="honey" onPress={exportCsv} />
       {info ? <Body>{info}</Body> : null}
     </Card>
+  );
+}
+
+/** Switch categories on/off: an inactive one disappears from Home and posting; existing tasks keep it. */
+function Categories() {
+  const [cats, setCats] = useState<{ id: string; name_ro: string; active: boolean }[]>([]);
+  const [error, setError] = useState('');
+  const load = useCallback(() => {
+    supabase.rpc('admin_categories').then(({ data, error: e }) => { if (e) setError(e.message); else setCats(data ?? []); });
+  }, []);
+  useEffect(load, [load]);
+  async function toggle(id: string, active: boolean) {
+    const { error: e } = await supabase.rpc('admin_set_category', { p_id: id, p_active: active });
+    if (e) return setError(e.message);
+    load();
+  }
+  return (
+    <>
+      <ErrorText>{error}</ErrorText>
+      {cats.map((c) => (
+        <Card key={c.id} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Body muted={!c.active}>{c.name_ro}</Body>
+          <Pressable accessibilityRole="switch" accessibilityState={{ checked: c.active }} accessibilityLabel={c.name_ro}
+            onPress={() => toggle(c.id, !c.active)}
+            style={{ borderRadius: 16, paddingHorizontal: 12, paddingVertical: 6, backgroundColor: c.active ? theme.honey : theme.line }}>
+            <Text style={{ fontFamily: theme.font.bold, color: theme.ink }}>{c.active ? 'Activă' : 'Oprită'}</Text>
+          </Pressable>
+        </Card>
+      ))}
+    </>
   );
 }
