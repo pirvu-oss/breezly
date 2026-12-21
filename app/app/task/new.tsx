@@ -5,6 +5,7 @@ import { BeeMark } from '@/components/Hex';
 import { Body, Button, Card, Check, DarkHeader, ErrorText, Field } from '@/components/ui';
 import { WITHDRAWAL_TEXT, WITHDRAWAL_VERSION } from '@/lib/legal';
 import { feeFor, holdAmount, MAX_LEAD_MS, validateTask } from '@/lib/money';
+import { addressFromCoords, currentCoords } from '@/lib/location';
 import { saveCard } from '@/lib/stripe';
 import { supabase } from '@/lib/supabase';
 import { lei, theme } from '@/lib/theme';
@@ -14,10 +15,22 @@ type Category = { id: string; name_ro: string; requires_receipt: boolean };
 /** "30" / "30,5" / "30.50" lei -> bani, or NaN. */
 const toBani = (s: string) => (/^\d+([.,]\d{1,2})?$/.test(s.trim()) ? Math.round(parseFloat(s.replace(',', '.')) * 100) : NaN);
 
-const DAYS = [0, 1, 2, 3, 4, 5].map((d) => {
+// Built on each render so "Azi" stays right if the screen stays open past midnight.
+const days = () => [0, 1, 2, 3, 4, 5].map((d) => {
   const x = new Date(); x.setDate(x.getDate() + d);
   return { d, label: d === 0 ? 'Azi' : d === 1 ? 'Mâine' : x.toLocaleDateString('ro-RO', { weekday: 'short', day: 'numeric' }) };
 });
+
+const HINTS: Record<string, string> = {
+  shopping: 'Ex: cumpărături de la Mega Image, lista în chat',
+  assembly: 'Ex: montez o etajeră de 3 rafturi',
+  cleaning: 'Ex: curățenie în bucătărie, 2 ore',
+  pets: 'Ex: plimbare de 30 de minute cu Max, labrador',
+  pharmacy: 'Ex: ridicat un sirop de tuse de la Catena',
+  parcels: 'Ex: dus un retur eMAG la easybox-ul din colț',
+  queue: 'Ex: stat la coadă la poștă pentru un aviz',
+  homecare: 'Ex: udat florile marți și vineri cât sunt plecat',
+};
 
 function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
   return (
@@ -45,6 +58,16 @@ export default function NewTask() {
   const [withdrawal, setWithdrawal] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [locating, setLocating] = useState(false);
+
+  async function fillMyAddress() {
+    setError(''); setLocating(true);
+    const c = await currentCoords();
+    const a = c && (await addressFromCoords(c));
+    setLocating(false);
+    if (!a) return setError('Nu am găsit adresa. Scrie-o de mână.');
+    setAddress(a);
+  }
 
   useEffect(() => {
     supabase.from('categories').select('*').eq('active', true).then(({ data }) => {
@@ -126,11 +149,12 @@ export default function NewTask() {
       {step === 2 && (
         <>
           {cat && <View style={s.wrap}><Chip label={cat.name_ro} on onPress={() => setStep(1)} /></View>}
-          <Field label="Ce e de făcut" value={description} onChangeText={setDescription} multiline placeholder="Ex: montez o etajeră de 3 rafturi" />
+          <Field label="Ce e de făcut" value={description} onChangeText={setDescription} multiline placeholder={HINTS[cat?.id ?? ''] ?? 'Ex: montez o etajeră de 3 rafturi'} />
           <Text style={s.label}>Ziua</Text>
-          <View style={s.wrap}>{DAYS.map((d) => <Chip key={d.d} label={d.label} on={day === d.d} onPress={() => setDay(d.d)} />)}</View>
+          <View style={s.wrap}>{days().map((d) => <Chip key={d.d} label={d.label} on={day === d.d} onPress={() => setDay(d.d)} />)}</View>
           <Field label="Ora" value={hour} onChangeText={setHour} placeholder="14:30" keyboardType="numbers-and-punctuation" />
           <Field label="Adresa (București, Sector 3)" value={address} onChangeText={setAddress} placeholder="Str. ..., nr., bloc, ap." />
+          <Button title="Folosește locația mea" variant="ghost" busy={locating} onPress={fillMyAddress} />
         </>
       )}
       {step === 3 && (

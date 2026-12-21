@@ -17,4 +17,15 @@ export async function currentCoords(): Promise<Coords | null> {
   }
 }
 
+/** "Str. X 12, Sector 3" from a position, or null. Only on a button press: geocoding is rate-limited. */
+export async function addressFromCoords(c: Coords): Promise<string | null> {
+  try {
+    const [a] = await Location.reverseGeocodeAsync({ latitude: c.lat, longitude: c.lng });
+    if (!a?.street) return null;
+    return [[a.street, a.streetNumber].filter(Boolean).join(' '), a.district ?? a.subregion].filter(Boolean).join(', ');
+  } catch {
+    return null;
+  }
+}
+
 export const mapsLink = (c: Coords) => `https://maps.google.com/?q=${c.lat.toFixed(6)},${c.lng.toFixed(6)}`;
