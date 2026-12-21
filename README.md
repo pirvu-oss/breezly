@@ -48,9 +48,11 @@ Login local: numărul `0700000001` (client), `0700000002` (prestator) sau `07000
 ```bash
 cd supabase/functions && deno task test     # logica de bani și toate Edge Functions (Stripe și DB false)
 supabase test db                            # RLS (pgTAP) pe stack-ul Supabase local
-./scripts/test-db.sh                        # aceleași teste pgTAP pe un Postgres simplu, fără Docker
+./scripts/test-db.sh                        # aceleași teste pe un Postgres simplu, fără Docker (fără pgTAP folosește scripts/minitap.sql)
 cd app && npm test && npx tsc --noEmit      # aplicația
 ```
+
+La fiecare push, GitHub Actions (`.github/workflows/ci.yml`) rulează toate trei: Deno, `tsc` + Jest și testele SQL.
 
 ## Variabile de mediu
 
@@ -131,5 +133,7 @@ Pe telefon ai nevoie de un **development build** (Expo Go nu mai primește push 
 | `release-due` | cron, la 5 min | bon după 30 min, manoperă după 48h, reîncearcă transferurile eșuate, expiră blocările vechi |
 | `stripe-webhook` | Stripe | `account.updated`, `setup_intent.succeeded` |
 | `expire_open_tasks()` | cron SQL, la 5 min | task-urile deschise neacceptate expiră la 1h după oră; clientul primește „Task expirat” |
+| `price_hint()` | aplicația, la postare | „De obicei vecinii plătesc X–Y lei”: sfertul de jos/sus al manoperei plătite în categorie (min. 5 task-uri) |
+| `my_honey()` | profilul | Mierea și nivelul (doar afișare) |
 | `cancel_task()` | clientul (RPC) | anulează un task încă deschis (nu are bani blocați) |
 | `send-push` | baza de date (pg_net) + cron la 1 min | trimite coada de notificări prin Expo, șterge telefoanele dezactivate |
