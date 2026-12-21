@@ -16,7 +16,7 @@ jest.mock('@/lib/supabase', () => ({
 jest.mock('@/lib/stripe', () => ({ saveCard: jest.fn() }));
 jest.mock('@/lib/location', () => ({
   currentCoords: () => Promise.resolve({ lat: 44.42, lng: 26.15 }),
-  addressFromCoords: () => Promise.resolve('Strada Lunca Bradului 4, Sector 3'),
+  addressFromCoords: () => Promise.resolve('Strada Lunca Bradului 4'),
 }));
 jest.mock('expo-router', () => ({ router: { replace: jest.fn() }, useLocalSearchParams: () => ({}) }));
 
@@ -48,5 +48,5 @@ it('fills the address from the phone location', async () => {
   await fireEvent.press(await screen.findByText('Montaj'));
   await fireEvent.press(screen.getByText('Continuă →'));
   await fireEvent.press(screen.getByText('Folosește locația mea'));
-  await waitFor(() => expect(screen.getByLabelText('Adresa (București, Sector 3)').props.value).toBe('Strada Lunca Bradului 4, Sector 3'));
+  await waitFor(() => expect(screen.getByLabelText('Adresa (București, Sector 3)').props.value).toBe('Strada Lunca Bradului 4'));
 });

@@ -1,7 +1,8 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { Linking } from 'react-native';
+import { Alert, Linking } from 'react-native';
 
 const mockInsert = jest.fn((_r: Record<string, unknown>) => Promise.resolve({ error: null }));
+const mockRpc = jest.fn((_n: string, _a?: unknown) => Promise.resolve({ data: 'Ion I.', error: null }));
 const mockCallFn = jest.fn((_n: string, _b: unknown) => Promise.resolve({}));
 const task = {
   id: 't1', client_id: 'c1', provider_id: 'p1', category_id: 'assembly', description: 'Montez un dulap', address: 'Str. Y 2',
@@ -20,7 +21,7 @@ jest.mock('@/lib/supabase', () => {
     supabase: {
       auth: { getUser: () => Promise.resolve({ data: { user: { id: 'c1' } } }) },
       from: () => ({ select: () => chain(), insert: (r: Record<string, unknown>) => mockInsert(r) }),
-      rpc: () => Promise.resolve({ data: 'Ion I.' }),
+      rpc: (n: string, a?: unknown) => mockRpc(n, a),
       storage: { from: () => ({ createSignedUrl: () => Promise.resolve({ data: null }),
         getPublicUrl: (p: string) => ({ data: { publicUrl: `https://x.supabase.co/avatars/${p}` } }) }) },
     },
@@ -90,6 +91,18 @@ describe('SOS', () => {
     expect(await screen.findByText('GPS: 44.42680, 26.10250')).toBeTruthy();
     expect(screen.getByText('Spune la 112: Str. Y 2, Sector 3, București')).toBeTruthy();
     expect(screen.getByText('Trimite locația unui apropiat')).toBeTruthy();
+  });
+});
+
+describe('Anulare', () => {
+  it('lets the client cancel an open task after confirming', async () => {
+    mockTask = { ...task, status: 'open', provider_id: null };
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation((_t, _m, buttons) => buttons?.[1].onPress?.());
+    await render(<TaskScreen />);
+    await fireEvent.press(await screen.findByText('Anulează task-ul'));
+    expect(alert).toHaveBeenCalled();
+    await waitFor(() => expect(mockRpc).toHaveBeenCalledWith('cancel_task', { p_task: 't1' }));
+    expect(await screen.findByText('Task anulat.')).toBeTruthy();
   });
 });
 

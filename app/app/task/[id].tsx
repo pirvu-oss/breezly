@@ -2,7 +2,7 @@ import { handleNextAction } from '@stripe/stripe-react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Linking, Pressable, ScrollView, Share, Text, View } from 'react-native';
+import { Alert, Linking, Pressable, ScrollView, Share, Text, View } from 'react-native';
 import { PrivatePhoto } from '@/components/PrivatePhoto';
 import { ReportButton } from '@/components/ReportButton';
 import { ReviewForm } from '@/components/ReviewForm';
@@ -131,6 +131,14 @@ export default function TaskScreen() {
     await callFn('mark-done', body);
   }, 'Gata! Clientul a fost anunțat.');
 
+  const cancel = () => Alert.alert('Anulezi task-ul?', 'Nimeni nu l-a acceptat încă, deci nu se blochează niciun ban.', [
+    { text: 'Nu', style: 'cancel' },
+    { text: 'Anulează task-ul', style: 'destructive', onPress: () => act(async () => {
+      const { error } = await supabase.rpc('cancel_task', { p_task: id });
+      if (error) throw new Error(error.message);
+    }, 'Task anulat.') },
+  ]);
+
   const confirmDelivery = () => act(() => callFn('confirm-delivery', { taskId: id }), 'Mulțumim! Prestatorul își primește banii.');
   const openDispute = () => act(async () => {
     if (!dispute || dispute.trim().length < 10) throw new Error('Descrie problema în câteva cuvinte.');
@@ -216,6 +224,9 @@ export default function TaskScreen() {
             {myPhoto !== 'pending' && <Button title="Adaugă poza" variant="ink" onPress={() => router.push('/profile')} />}
           </Card>
         ))}
+
+      {isClient && t.status === 'open' && <Button title="Anulează task-ul" variant="ghost" busy={busy} onPress={cancel} />}
+      {t.status === 'cancelled' && <Body muted>Task anulat.</Body>}
 
       {isClient && t.status === 'needs_client_auth' && (
         <>
