@@ -77,3 +77,16 @@ from ledger_entries group by task_id;
 - [ ] SOS: se deschide apelul la 112 și pe ecran apar adresa și coordonatele GPS; „Trimite locația unui apropiat” deschide share cu link Google Maps
 - [ ] DAC7: Panou admin → DAC7 → anul și trimestrul curent → CSV-ul are prestatorul cu venitul = manopera plătită (fără bon)
 - [ ] Profil → Descarcă datele mele → JSON cu profilul, task-urile, mesajele, recenziile
+
+## 6. Adăugate pe 21.12
+- [ ] `supabase db push` pe proiectul real → în Acasă apar cele 8 categorii (înainte erau doar în seed)
+- [ ] Postează un task și apasă „Folosește locația mea” → strada și numărul se completează
+- [ ] Caută: „etajera” (fără diacritice) găsește „etajeră”; filtrul pe categorie merge
+- [ ] Task deschis → clientul apasă „Anulează task-ul” → Anulat; „Postează din nou” deschide postarea cu aceeași categorie
+- [ ] Task acceptat, cu mai mult de 12h înainte → clientul anulează → în Stripe PaymentIntent-ul e „Canceled”; prestatorul primește „Task anulat”
+- [ ] Task acceptat → prestatorul apasă „Renunț la task” → task-ul redevine Deschis, PI anulat, clientul primește „Task-ul e din nou public”
+- [ ] Sub 12h, clientul nu poate anula (mesaj: „Vorbește cu prestatorul în chat”); după check-in nimeni nu poate anula
+- [ ] Task deschis cu ora trecută de peste 1h → în max. 5 min devine Expirat; clientul primește „Task expirat”
+- [ ] Al 11-lea task deschis al aceluiași client e refuzat
+- [ ] Profil → cardul 🍯 Miere arată punctele după un task Plătit
+- [ ] Pe un task, apasă adresa → se deschide Google Maps
