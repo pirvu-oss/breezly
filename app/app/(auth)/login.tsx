@@ -91,8 +91,11 @@ export default function Login() {
     // The phone goes to the profile through the signup trigger; it is not SMS-verified.
     const { data, error } = await supabase.auth.signUp({ email: e, password, options: { data: { phone: p } } });
     setBusy(false);
-    if (error) return setError(error.code === 'user_already_exists'
-      ? 'Există deja un cont cu acest email. Intră în cont.' : 'Nu am putut crea contul. Încearcă din nou.');
+    // With "Confirm email" on, Supabase answers a taken email with a user that has no identities instead of an error.
+    if (error?.code === 'user_already_exists' || (!error && data.user?.identities?.length === 0))
+      return setError('Există deja un cont cu acest email. Intră în cont sau apasă „Ai uitat parola?”.');
+    if (error) return setError(error.status === 429
+      ? 'Prea multe încercări. Așteaptă puțin și încearcă din nou.' : 'Nu am putut crea contul. Încearcă din nou.');
     // Only when "Confirm email" is on in Supabase: no session until the emailed code is typed in.
     if (!data.session) waitForCode('confirm', e);
   }
