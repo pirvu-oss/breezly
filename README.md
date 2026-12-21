@@ -30,7 +30,7 @@ Ai nevoie de Node 22+, Docker, [Supabase CLI](https://supabase.com/docs/guides/c
 
 ```bash
 supabase start                      # Postgres, Auth, Storage local; afișează URL-ul și cheile
-supabase db reset                   # aplică migrațiile + seed (categoriile)
+supabase db reset                   # aplică migrațiile (inclusiv categoriile)
 cp supabase/functions/.env.example supabase/functions/.env   # completează cheile Stripe de TEST
 supabase functions serve --env-file supabase/functions/.env
 stripe listen --forward-to localhost:54321/functions/v1/stripe-webhook
@@ -129,4 +129,6 @@ Pe telefon ai nevoie de un **development build** (Expo Go nu mai primește push 
 | `resolve-dispute` | adminul | plată integrală, rambursare parțială sau totală; sigur la rulare dublă |
 | `release-due` | cron, la 5 min | bon după 30 min, manoperă după 48h, reîncearcă transferurile eșuate, expiră blocările vechi |
 | `stripe-webhook` | Stripe | `account.updated`, `setup_intent.succeeded` |
+| `expire_open_tasks()` | cron SQL, la 5 min | task-urile deschise neacceptate expiră la 1h după oră; clientul primește „Task expirat” |
+| `cancel_task()` | clientul (RPC) | anulează un task încă deschis (nu are bani blocați) |
 | `send-push` | baza de date (pg_net) + cron la 1 min | trimite coada de notificări prin Expo, șterge telefoanele dezactivate |

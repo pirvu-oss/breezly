@@ -40,6 +40,13 @@ Prețurile sunt cele publicate la data de azi; verifică-le din nou la plată.
 - ☐ Parcurs `docs/beta-checklist.md` cap-coadă în Stripe Test mode, pe ambele telefoane.
 - ☐ Test de încărcare: 50 de utilizatori simultan, 10 plimbări live (punctele GPS sunt deja limitate la 1 / 10 s).
 
+## 5b. Gata în cod pe 21.12 (branch `noapte-2026-12-21`)
+- ✅ Categoriile stau într-o migrație (înainte erau doar în `seed.sql`, pe care `supabase db push` nu-l rulează: în producție n-ar fi existat nicio categorie).
+- ✅ Categorii noi: Farmacie (fără rețetă, cu bon), Colete & Retururi, Stat la coadă & Acte, Plante & Casa în concediu.
+- ✅ Clientul își anulează un task neacceptat; task-urile deschise expiră la 1h după oră.
+- ✅ Tab-ul Caută funcționează (cuvinte fără diacritice + categorie). Adresa se poate completa din locația telefonului.
+- ☐ *De verificat cu avocatul* ce se poate ridica de la farmacie în numele altcuiva (azi categoria spune „fără rețetă”).
+
 ## 6. Operare
 - ☐ Cine răspunde la reclamații și raportări și în cât timp (ținta: aceeași zi).
 - ☐ Ghid scurt pentru prestatori: ce e voie, ce nu, cum faci check-in și plimbarea live, cum retragi banii.
