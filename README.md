@@ -127,6 +127,7 @@ Pe telefon ai nevoie de un **development build** (Expo Go nu mai primește push 
 | `confirm-delivery` | clientul | „Am primit”: transferă bonul și manopera imediat |
 | `open-dispute` | clientul | în 48h de la „gata”: oprește plata manoperei; până la 3 poze |
 | `resolve-dispute` | adminul | plată integrală, rambursare parțială sau totală; sigur la rulare dublă |
+| `cancel-accepted` | clientul / prestatorul | după acceptare: prestatorul renunță (task-ul redevine public) sau clientul anulează cu cel puțin 12h înainte; blocarea de pe card se anulează |
 | `release-due` | cron, la 5 min | bon după 30 min, manoperă după 48h, reîncearcă transferurile eșuate, expiră blocările vechi |
 | `stripe-webhook` | Stripe | `account.updated`, `setup_intent.succeeded` |
 | `expire_open_tasks()` | cron SQL, la 5 min | task-urile deschise neacceptate expiră la 1h după oră; clientul primește „Task expirat” |

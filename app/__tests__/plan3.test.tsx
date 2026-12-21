@@ -107,6 +107,15 @@ describe('Anulare', () => {
   });
 });
 
+describe('Anulare după acceptare', () => {
+  it('the client cancels an accepted task through cancel-accepted', async () => {
+    jest.spyOn(Alert, 'alert').mockImplementation((_t, _m, buttons) => buttons?.[1].onPress?.());
+    await render(<TaskScreen />);
+    await fireEvent.press(await screen.findByText('Anulează task-ul'));
+    await waitFor(() => expect(mockCallFn).toHaveBeenCalledWith('cancel-accepted', { taskId: 't1' }));
+  });
+});
+
 describe('Admin: dispute', () => {
   beforeEach(() => { mockTask = { ...task, status: 'disputed' }; });
 

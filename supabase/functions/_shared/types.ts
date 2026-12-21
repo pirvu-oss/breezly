@@ -41,6 +41,8 @@ export type Task = {
   dispute_note: string | null;
   dispute_resolved_at: string | null;
   requested_provider_id: string | null;
+  scheduled_at: string;
+  checked_in_at?: string | null;
   created_at: string;
 };
 

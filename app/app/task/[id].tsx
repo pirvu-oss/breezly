@@ -139,6 +139,14 @@ export default function TaskScreen() {
     }, 'Am anulat task-ul.') },
   ]);
 
+  // After acceptance: the provider backs out (task goes public again) or the client cancels ≥12h before.
+  const cancelAccepted = () => Alert.alert(isProvider ? 'Renunți la task?' : 'Anulezi task-ul?',
+    isProvider ? 'Task-ul redevine public și banii clientului se deblochează.' : 'Banii blocați pe card se deblochează.', [
+      { text: 'Nu', style: 'cancel' },
+      { text: isProvider ? 'Renunț' : 'Anulează', style: 'destructive',
+        onPress: () => act(() => callFn('cancel-accepted', { taskId: id }), isProvider ? 'Ai renunțat la task.' : 'Am anulat task-ul.') },
+    ]);
+
   const confirmDelivery = () => act(() => callFn('confirm-delivery', { taskId: id }), 'Mulțumim! Prestatorul își primește banii.');
   const openDispute = () => act(async () => {
     if (!dispute || dispute.trim().length < 10) throw new Error('Descrie problema în câteva cuvinte.');
@@ -232,6 +240,10 @@ export default function TaskScreen() {
       {t.status === 'expired' && <Body muted>Task expirat: niciun vecin nu a fost liber la ora aleasă.</Body>}
       {isClient && ['cancelled', 'expired'].includes(t.status) && (
         <Button title="Postează din nou" variant="ink" onPress={() => router.push(`/task/new?category=${t.category_id}`)} />
+      )}
+
+      {(isClient || isProvider) && ['accepted', 'needs_client_auth'].includes(t.status) && !t.checked_in_at && (
+        <Button title={isProvider ? 'Renunț la task' : 'Anulează task-ul'} variant="ghost" busy={busy} onPress={cancelAccepted} />
       )}
 
       {isClient && t.status === 'needs_client_auth' && (

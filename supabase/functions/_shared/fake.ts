@@ -25,7 +25,7 @@ export class FakeRepo implements Repo {
       payment_intent_id: null, charge_id: null, dispute_text: null, accepted_at: null, done_at: null,
       receipt_released_at: null, labor_released_at: null, dispute_photos: [], dispute_resolution: null,
       dispute_refund_bani: null, dispute_note: null, dispute_resolved_at: null, requested_provider_id: null,
-      created_at: "2026-12-11T00:00:00.000Z", ...t,
+      scheduled_at: "2026-12-12T12:00:00.000Z", created_at: "2026-12-11T00:00:00.000Z", ...t,
     });
   }
 
