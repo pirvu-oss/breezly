@@ -1,7 +1,7 @@
 import { handleNextAction } from '@stripe/stripe-react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Alert, Linking, Pressable, ScrollView, Share, Text, View } from 'react-native';
 import { PrivatePhoto } from '@/components/PrivatePhoto';
 import { ReportButton } from '@/components/ReportButton';
@@ -53,6 +53,13 @@ export default function TaskScreen() {
     }
   }, [id]);
   useFocusEffect(useCallback(() => { load(); }, [load]));
+  // Status changes from the other side (accepted, gata, ...) show up without leaving the screen.
+  useEffect(() => {
+    const ch = supabase.channel(`task:${id}`)
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'tasks', filter: `id=eq.${id}` }, () => load())
+      .subscribe();
+    return () => { supabase.removeChannel(ch); };
+  }, [id, load]);
 
   /** Runs an action, shows its Romanian error, reloads the task. */
   async function act(fn: () => Promise<unknown>, ok?: string) {
