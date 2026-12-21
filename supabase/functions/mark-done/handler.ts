@@ -24,7 +24,7 @@ export async function markDone(userId: string, input: DoneInput, { db, stripe, n
     if (err) throw new HttpError(400, err);
     receiptBani = input.receiptBani;
   } else if (hasReceipt) {
-    throw new HttpError(400, "Bonul e doar pentru Cumpărături.");
+    throw new HttpError(400, "Categoria asta nu are bon.");
   }
 
   const amount = captureAmount({ laborBani: t.labor_bani, receiptBani });

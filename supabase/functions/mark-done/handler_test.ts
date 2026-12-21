@@ -37,7 +37,7 @@ Deno.test("receipt photo outside the task folder -> 400", async () => {
 
 Deno.test("non-shopping with receipt -> 400", async () => {
   const { deps } = setup("assembly");
-  await rejects400(() => markDone("p1", { taskId: "t1", receiptBani: 100, receiptPath: "t1/a.jpg" }, deps), "Bonul e doar pentru Cumpărături.");
+  await rejects400(() => markDone("p1", { taskId: "t1", receiptBani: 100, receiptPath: "t1/a.jpg" }, deps), "Categoria asta nu are bon.");
 });
 
 Deno.test("shopping capture = labour + fee + receipt, task done, ledger capture + fee", async () => {

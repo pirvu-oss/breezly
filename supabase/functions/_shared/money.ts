@@ -23,7 +23,7 @@ export function validateTask(t: {
 }): string | null {
   if (!isBani(t.laborBani) || !isBani(t.budgetBani)) return "Suma trebuie să fie în lei și bani, fără zecimale în plus.";
   if (t.laborBani < MIN_LABOR_BANI) return "Manopera minimă este 20 lei.";
-  if (!t.categoryRequiresReceipt && t.budgetBani > 0) return "Bugetul de cumpărături e doar pentru Cumpărături & Comisioane.";
+  if (!t.categoryRequiresReceipt && t.budgetBani > 0) return "Bugetul de produse e doar pentru categoriile cu bon.";
   if (t.budgetBani > MAX_BUDGET_BANI) return "Bugetul de cumpărături poate fi cel mult 300 lei.";
   const lead = t.scheduledAt.getTime() - t.now.getTime();
   if (Number.isNaN(lead) || lead < 0) return "Alege o oră din viitor.";
