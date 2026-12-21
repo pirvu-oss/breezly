@@ -13,6 +13,7 @@ jest.mock('@/lib/supabase', () => ({
   },
 }));
 const mockSendText = jest.fn((..._a: unknown[]) => Promise.resolve());
+jest.mock('@react-native-async-storage/async-storage', () => require('@react-native-async-storage/async-storage/jest/async-storage-mock'));
 jest.mock('@/lib/chat', () => ({
   CHAT_WRITABLE: ['needs_client_auth', 'accepted', 'done', 'disputed'],
   ISSUES: ['Șchiopătează / îl doare piciorul'],

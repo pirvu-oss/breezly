@@ -4,8 +4,9 @@ import { Pressable, RefreshControl, ScrollView, Text } from 'react-native';
 import { Body, H1 } from '@/components/ui';
 import { supabase } from '@/lib/supabase';
 import { theme } from '@/lib/theme';
+import { lastRead } from '@/lib/unread';
 
-type Convo = { taskId: string; title: string; other: string; last: string };
+type Convo = { taskId: string; title: string; other: string; last: string; unread: boolean };
 
 export default function Messages() {
   const [rows, setRows] = useState<Convo[]>([]);
@@ -21,13 +22,15 @@ export default function Messages() {
       .order('scheduled_at', { ascending: false }).limit(50);
     const mine = (tasks ?? []).filter((t) => t.client_id === me || t.provider_id === me);
     const { data: msgs } = mine.length
-      ? await supabase.from('messages').select('task_id,body,image_path').in('task_id', mine.map((t) => t.id)).order('id', { ascending: false }).limit(300)
+      ? await supabase.from('messages').select('id,task_id,sender_id,body,image_path').in('task_id', mine.map((t) => t.id)).order('id', { ascending: false }).limit(300)
       : { data: [] };
+    const seen = await Promise.all(mine.map((t) => lastRead(t.id)));
     const names = await Promise.all(mine.map((t) =>
       supabase.rpc('public_name', { p_id: t.client_id === me ? t.provider_id : t.client_id }).then((r) => (r.data as string) ?? '')));
     setRows(mine.map((t, i) => {
       const m = (msgs ?? []).find((x) => x.task_id === t.id);
-      return { taskId: t.id, title: t.description, other: names[i], last: m ? (m.body ?? '📷 Poză') : 'Niciun mesaj încă' };
+      return { taskId: t.id, title: t.description, other: names[i], last: m ? (m.body ?? '📷 Poză') : 'Niciun mesaj încă',
+        unread: !!m && m.sender_id !== me && m.id > seen[i] };
     }));
     setLoading(false);
   }, []);
@@ -41,9 +44,11 @@ export default function Messages() {
       {rows.map((c) => (
         <Pressable key={c.taskId} accessibilityRole="button" onPress={() => router.push(`/chat/${c.taskId}`)}
           style={{ backgroundColor: theme.white, borderRadius: theme.radius.card, padding: 16, marginBottom: 12 }}>
-          <Text style={{ fontFamily: theme.font.black, color: theme.ink, fontSize: 16 }}>{c.other}</Text>
+          <Text style={{ fontFamily: theme.font.black, color: theme.ink, fontSize: 16 }}>
+            {c.unread && <Text accessibilityLabel="Mesaj necitit" style={{ color: theme.honey }}>● </Text>}{c.other}
+          </Text>
           <Text style={{ fontFamily: theme.font.bold, color: theme.muted, fontSize: 12, marginVertical: 2 }} numberOfLines={1}>{c.title}</Text>
-          <Text style={{ fontFamily: theme.font.regular, color: theme.ink, fontSize: 14 }} numberOfLines={1}>{c.last}</Text>
+          <Text style={{ fontFamily: c.unread ? theme.font.bold : theme.font.regular, color: theme.ink, fontSize: 14 }} numberOfLines={1}>{c.last}</Text>
         </Pressable>
       ))}
     </ScrollView>

@@ -6,6 +6,7 @@ import { ReportForm } from '@/components/ReportButton';
 import { Body, ErrorText } from '@/components/ui';
 import { CHAT_WRITABLE, ISSUES, loadMessages, type Message, type MessageKind, onNewMessage, photoUrl, sendPhoto, sendText } from '@/lib/chat';
 import { supabase } from '@/lib/supabase';
+import { markRead } from '@/lib/unread';
 import { theme } from '@/lib/theme';
 
 type ChatTask = { status: string; client_id: string; provider_id: string | null; description: string };
@@ -61,6 +62,8 @@ export default function Chat() {
     })();
     return () => { gone = true; off(); };
   }, [taskId]);
+
+  useEffect(() => { if (msgs.length) markRead(taskId, msgs[msgs.length - 1].id); }, [taskId, msgs]);
 
   /** Sends a text or a quick action; true when it went. */
   async function post(body: string, kind?: MessageKind): Promise<boolean> {
