@@ -3,6 +3,7 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ScrollView } from 'react-native';
 import { Body, Button, Card, ErrorText, Field, H1 } from '@/components/ui';
+import { cnpBirth, validCnp } from '@/lib/cnp';
 import { callFn, supabase } from '@/lib/supabase';
 import { theme } from '@/lib/theme';
 
@@ -37,8 +38,10 @@ export default function Onboard() {
     const birth = isoDate(f.birth);
     if (f.legal_name.trim().split(/\s+/).length < 2) return setError('Scrie numele complet, ca în buletin.');
     if (!/^[1-9]\d{12}$/.test(f.cnp)) return setError('CNP-ul are 13 cifre.');
+    if (!validCnp(f.cnp)) return setError('CNP-ul nu e valid. Verifică cifrele din buletin.');
     if (f.address.trim().length < 5) return setError('Scrie adresa de domiciliu.');
     if (!birth) return setError('Data nașterii în formatul ZZ.LL.AAAA.');
+    if (cnpBirth(f.cnp) && cnpBirth(f.cnp) !== birth) return setError('Data nașterii nu se potrivește cu CNP-ul.');
     setError(''); setBusy(true);
     try {
       const { data: u } = await supabase.auth.getUser();
