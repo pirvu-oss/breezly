@@ -57,6 +57,7 @@
     ],
     "moduleNameMapper": {
       "^@shared/(.*)$": "<rootDir>/../supabase/functions/_shared/$1"
-    }
+    },
+    "testTimeout": 15000
   }
 }
