@@ -62,7 +62,8 @@ export const when = (iso: string) =>
 
 export function TaskCard({ t }: { t: TaskRow }) {
   return (
-    <Pressable accessibilityRole="button" onPress={() => router.push(`/task/${t.id}`)} style={s.card}>
+    <Pressable accessibilityRole="button" onPress={() => router.push(`/task/${t.id}`)} style={s.card}
+      accessibilityLabel={`${t.description}, ${when(t.scheduled_at)}, ${STATUS_RO[t.status] ?? t.status}, ${lei(t.labor_bani)}`}>
       <View style={s.icon}><Icon name={catIcon(t.category_id)} color={theme.ink} /></View>
       <View style={{ flex: 1 }}>
         <Text style={s.title} numberOfLines={2}>{t.description}</Text>

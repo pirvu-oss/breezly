@@ -253,7 +253,10 @@ export default function TaskScreen() {
       )}
 
       {(isClient || isProvider) && ['accepted', 'needs_client_auth'].includes(t.status) && !t.checked_in_at && (
-        <Button title={isProvider ? 'Renunț la task' : 'Anulează task-ul'} variant="ghost" busy={busy} onPress={cancelAccepted} />
+        // Same 12h rule as cancel-accepted, so the client isn't offered a button that can only fail.
+        isProvider || new Date(t.scheduled_at).getTime() - Date.now() >= 12 * 3600_000
+          ? <Button title={isProvider ? 'Renunț la task' : 'Anulează task-ul'} variant="ghost" busy={busy} onPress={cancelAccepted} />
+          : <Body muted>Mai sunt sub 12 ore: dacă nu mai ai nevoie, vorbește cu prestatorul în chat.</Body>
       )}
 
       {isClient && t.status === 'needs_client_auth' && (

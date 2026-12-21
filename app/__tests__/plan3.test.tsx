@@ -112,10 +112,20 @@ describe('Anulare', () => {
 
 describe('Anulare după acceptare', () => {
   it('the client cancels an accepted task through cancel-accepted', async () => {
+    mockTask = { ...task, scheduled_at: new Date(Date.now() + 2 * 86400_000).toISOString() };
     jest.spyOn(Alert, 'alert').mockImplementation((_t, _m, buttons) => buttons?.[1].onPress?.());
     await render(<TaskScreen />);
     await fireEvent.press(await screen.findByText('Anulează task-ul'));
     await waitFor(() => expect(mockCallFn).toHaveBeenCalledWith('cancel-accepted', { taskId: 't1' }));
+  });
+});
+
+describe('Anulare sub 12h', () => {
+  it('shows the chat hint instead of a button that would fail', async () => {
+    mockTask = { ...task, scheduled_at: new Date(Date.now() + 3600_000).toISOString() };
+    await render(<TaskScreen />);
+    expect(await screen.findByText('Mai sunt sub 12 ore: dacă nu mai ai nevoie, vorbește cu prestatorul în chat.')).toBeTruthy();
+    expect(screen.queryByText('Anulează task-ul')).toBeNull();
   });
 });
 
