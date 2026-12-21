@@ -44,6 +44,7 @@ export default function Chat() {
 
   useEffect(() => {
     let off = () => {};
+    let gone = false; // left the screen before loading finished: don't open a live channel nobody closes
     (async () => {
       const { data: u } = await supabase.auth.getUser();
       const uid = u.user?.id ?? null;
@@ -55,9 +56,10 @@ export default function Chat() {
         setOther(n ?? '');
       }
       setMsgs(await loadMessages(taskId));
+      if (gone) return;
       off = onNewMessage(taskId, (m) => setMsgs((xs) => (xs.some((x) => x.id === m.id) ? xs : [...xs, m])));
     })();
-    return () => off();
+    return () => { gone = true; off(); };
   }, [taskId]);
 
   /** Sends a text or a quick action; true when it went. */
