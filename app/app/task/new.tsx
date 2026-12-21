@@ -153,6 +153,7 @@ export default function NewTask() {
           <Text style={s.label}>Ziua</Text>
           <View style={s.wrap}>{days().map((d) => <Chip key={d.d} label={d.label} on={day === d.d} onPress={() => setDay(d.d)} />)}</View>
           <Field label="Ora" value={hour} onChangeText={setHour} placeholder="14:30" keyboardType="numbers-and-punctuation" />
+          <View style={s.wrap}>{['09:00', '12:00', '15:00', '18:00', '20:00'].map((h) => <Chip key={h} label={h} on={hour === h} onPress={() => setHour(h)} />)}</View>
           <Field label="Adresa (București, Sector 3)" value={address} onChangeText={setAddress} placeholder="Str. ..., nr., bloc, ap." />
           <Button title="Folosește locația mea" variant="ghost" busy={locating} onPress={fillMyAddress} />
         </>
