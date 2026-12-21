@@ -11,17 +11,20 @@ import { theme } from '@/lib/theme';
 type Profile = { id: string; full_name: string | null; phone: string | null; is_provider: boolean; id_verified: boolean; payouts_enabled: boolean;
   is_admin: boolean; avatar_path: string | null; avatar_status: 'pending' | 'approved' | 'rejected' | null };
 type Pub = { rating: number | null; reviews_count: number; badges: string[] };
+type Honey = { honey: number; level: string | null; next: number | null };
 
 export default function ProfileTab() {
   const top = useSafeAreaInsets().top;
   const [p, setP] = useState<Profile | null>(null);
   const [pub, setPub] = useState<Pub | null>(null);
+  const [honey, setHoney] = useState<Honey | null>(null);
   const [name, setName] = useState('');
   const [nameErr, setNameErr] = useState('');
   useFocusEffect(useCallback(() => {
     supabase.from('profiles').select('id,full_name,phone,is_provider,id_verified,payouts_enabled,is_admin,avatar_path,avatar_status').single().then(({ data }) => {
       setP(data); setName(data?.full_name ?? '');
       if (data) supabase.rpc('public_profile', { p_id: data.id }).then((r) => setPub(r.data));
+      supabase.rpc('my_honey').then((r) => setHoney(r.data));
     });
   }, []));
 
@@ -85,6 +88,15 @@ export default function ProfileTab() {
         </Pressable>
       )}
       {pub && <View style={{ marginBottom: 16 }}><Badges list={pub.badges} /></View>}
+      {honey && (
+        <View style={{ backgroundColor: theme.honeyPale, borderRadius: 20, padding: 14, marginBottom: 16 }}>
+          <Text style={{ fontFamily: theme.font.black, fontSize: 18, color: theme.ink }}>🍯 {honey.honey} Miere{honey.level ? ` · ${honey.level}` : ''}</Text>
+          <Text style={{ fontFamily: theme.font.medium, fontSize: 13, color: theme.inkSofter, marginTop: 2 }}>
+            {p?.is_provider && honey.next ? `Încă ${honey.next} task-uri până la nivelul următor. ` : ''}
+            Primești Miere pentru fiecare task încheiat și pentru notele de 5 stele. În curând o poți folosi ca reducere la comision.
+          </Text>
+        </View>
+      )}
       <Field label="Numele tău" value={name} onChangeText={setName} placeholder="Ex.: Ana Popescu" onBlur={saveName} />
       <Body muted style={{ fontSize: 13, marginTop: -8 }}>Vecinii văd doar prenumele și inițiala.</Body>
       <ErrorText>{nameErr}</ErrorText>
