@@ -23,7 +23,7 @@ export default function Home() {
   const top = useSafeAreaInsets().top;
   const [rows, setRows] = useState<TaskRow[]>([]);
   const [cats, setCats] = useState<Category[]>([]);
-  const [me, setMe] = useState<{ id: string; name: string | null; avatar: string | null } | null>(null);
+  const [me, setMe] = useState<{ id: string; name: string | null; avatar: string | null; provider: boolean } | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -35,10 +35,11 @@ export default function Home() {
       // RLS decides what comes back: my tasks, plus open S3 tasks if I'm a verified provider.
       supabase.from('tasks').select('*, categories(name_ro)').not('status', 'in', '(cancelled,expired)').order('scheduled_at').limit(100),
       supabase.from('categories').select('id,name_ro').eq('active', true),
-      supabase.from('profiles').select('full_name,avatar_path').single(),
+      supabase.from('profiles').select('full_name,avatar_path,id_verified,payouts_enabled').single(),
     ]);
     setLoading(false);
-    setMe(uid ? { id: uid, name: p.data?.full_name ?? null, avatar: p.data?.avatar_path ?? null } : null);
+    setMe(uid ? { id: uid, name: p.data?.full_name ?? null, avatar: p.data?.avatar_path ?? null,
+      provider: !!(p.data?.id_verified && p.data?.payouts_enabled) } : null);
     setCats(c.data ?? []);
     if (tasks.error) return setError('Nu am putut încărca task-urile.');
     setError(''); setRows(tasks.data as TaskRow[]);
@@ -120,7 +121,14 @@ export default function Home() {
         </View>
 
         <Text style={s.h2}>Lângă tine acum</Text>
-        {nearby.length ? nearby.map((t) => <TaskCard key={t.id} t={t} />) : <Body muted>Niciun task deschis acum.</Body>}
+        {nearby.length ? nearby.map((t) => <TaskCard key={t.id} t={t} />)
+          : me && !me.provider ? (
+            // RLS shows other people's open tasks only to verified providers, so an empty list here means "not yet a provider".
+            <Pressable accessibilityRole="button" onPress={() => router.push('/provider/onboard')} style={s.join}>
+              <Text style={s.joinTitle}>Vrei să ajuți și tu și să câștigi bani?</Text>
+              <Text style={s.joinBody}>Devino prestator verificat ca să vezi task-urile vecinilor din Sector 3. →</Text>
+            </Pressable>
+          ) : <Body muted>Niciun task deschis acum.</Body>}
         <Text style={s.h2}>Task-urile mele</Text>
         {mine.length ? mine.map((t) => <TaskCard key={t.id} t={t} />) : <Body muted>Nu ai încă task-uri. Apasă + ca să postezi unul.</Body>}
       </View>
@@ -147,5 +155,8 @@ const s = StyleSheet.create({
   h2: { fontFamily: theme.font.black, fontSize: 18, color: theme.ink, marginTop: 24, marginBottom: 10 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   cat: { width: '48%', flexGrow: 1, height: 96, borderRadius: 24, padding: 14, justifyContent: 'space-between' },
+  join: { backgroundColor: theme.honeyPale, borderRadius: 20, padding: 16 },
+  joinTitle: { fontFamily: theme.font.black, fontSize: 15, color: theme.ink },
+  joinBody: { fontFamily: theme.font.medium, fontSize: 13, color: theme.ink, marginTop: 4 },
   catText: { fontFamily: theme.font.black, fontSize: 14, lineHeight: 18 },
 });
