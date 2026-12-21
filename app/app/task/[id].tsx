@@ -136,7 +136,7 @@ export default function TaskScreen() {
     { text: 'Anulează task-ul', style: 'destructive', onPress: () => act(async () => {
       const { error } = await supabase.rpc('cancel_task', { p_task: id });
       if (error) throw new Error(error.message);
-    }, 'Task anulat.') },
+    }, 'Am anulat task-ul.') },
   ]);
 
   const confirmDelivery = () => act(() => callFn('confirm-delivery', { taskId: id }), 'Mulțumim! Prestatorul își primește banii.');

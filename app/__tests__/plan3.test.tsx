@@ -102,7 +102,7 @@ describe('Anulare', () => {
     await fireEvent.press(await screen.findByText('Anulează task-ul'));
     expect(alert).toHaveBeenCalled();
     await waitFor(() => expect(mockRpc).toHaveBeenCalledWith('cancel_task', { p_task: 't1' }));
-    expect(await screen.findByText('Task anulat.')).toBeTruthy();
+    expect(await screen.findByText('Am anulat task-ul.')).toBeTruthy();
   });
 });
 
