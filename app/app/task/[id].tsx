@@ -227,6 +227,10 @@ export default function TaskScreen() {
 
       {isClient && t.status === 'open' && <Button title="Anulează task-ul" variant="ghost" busy={busy} onPress={cancel} />}
       {t.status === 'cancelled' && <Body muted>Task anulat.</Body>}
+      {t.status === 'expired' && <Body muted>Task expirat: niciun vecin nu a fost liber la ora aleasă.</Body>}
+      {isClient && ['cancelled', 'expired'].includes(t.status) && (
+        <Button title="Postează din nou" variant="ink" onPress={() => router.push(`/task/new?category=${t.category_id}`)} />
+      )}
 
       {isClient && t.status === 'needs_client_auth' && (
         <>
