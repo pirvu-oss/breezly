@@ -1,11 +1,12 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, ScrollView, Share, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, Share, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Badges } from '@/components/Badges';
 import { Avatar, Body, Button, ErrorText, DarkHeader, Field } from '@/components/ui';
 import { pickAndUploadAvatar } from '@/lib/avatar';
 import { supabase } from '@/lib/supabase';
+import { SUPPORT_EMAIL } from '@/lib/support';
 import { theme } from '@/lib/theme';
 
 type Profile = { id: string; full_name: string | null; phone: string | null; is_provider: boolean; id_verified: boolean; payouts_enabled: boolean;
@@ -137,6 +138,8 @@ export default function ProfileTab() {
       )}
       {p?.is_admin && <Button title="Panou admin" variant="ink" onPress={() => router.push('/admin')} />}
       <Button title="Documente legale" variant="ghost" onPress={() => router.push('/legal')} />
+      <Button title="Scrie-ne (ajutor, idei, probleme)" variant="ghost"
+        onPress={() => Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('Beezly: ajutor')}`)} />
       <Button title="Descarcă datele mele" variant="ghost" onPress={myData} />
       <Button title="Ieși din cont" variant="ghost" onPress={() => supabase.auth.signOut()} />
       <Button title="Șterge contul" variant="ghost" onPress={() => router.push('/delete-account')} />

@@ -15,6 +15,7 @@ import { useAccountGate } from '@/lib/account';
 import { registerForPush } from '@/lib/push';
 import { supabase, useSession } from '@/lib/supabase';
 import { theme } from '@/lib/theme';
+import { SUPPORT_EMAIL } from '@/lib/support';
 
 export { ErrorBoundary } from 'expo-router';
 
@@ -59,7 +60,7 @@ function App({ onReady }: { onReady: () => void }) {
     <Screen style={{ justifyContent: 'center' }}>
       <H1>Cont suspendat</H1>
       {gate.bannedReason ? <Body>{gate.bannedReason}</Body> : null}
-      <Body muted>Poți contesta gratuit decizia în 6 luni, la support@beezly.ro. O analizează alt om din echipă decât cel care a decis.</Body>
+      <Body muted>Poți contesta gratuit decizia în 6 luni, la {SUPPORT_EMAIL}. O analizează alt om din echipă decât cel care a decis.</Body>
       <Button title="Ieși" variant="ink" onPress={() => supabase.auth.signOut()} />
     </Screen>
   );
@@ -67,7 +68,7 @@ function App({ onReady }: { onReady: () => void }) {
   if (session && gate?.deleting) return (
     <Screen style={{ justifyContent: 'center' }}>
       <H1>Contul e în curs de ștergere</H1>
-      <Body muted>Te-ai răzgândit? Scrie-ne în 14 zile de la cerere la support@beezly.ro și îl reactivăm.</Body>
+      <Body muted>Te-ai răzgândit? Scrie-ne în 14 zile de la cerere la {SUPPORT_EMAIL} și îl reactivăm.</Body>
       <Button title="Ieși" variant="ink" onPress={() => supabase.auth.signOut()} />
     </Screen>
   );
