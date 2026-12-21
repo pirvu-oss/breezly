@@ -6,6 +6,7 @@ const mockInsert = jest.fn((_row: Record<string, unknown>) => ({
 jest.mock('@/lib/supabase', () => ({
   supabase: {
     auth: { getUser: () => Promise.resolve({ data: { user: { id: 'u1' } } }) },
+    rpc: () => Promise.resolve({ data: { low: 4000, high: 6000 } }),
     from: (t: string) => t === 'categories'
       ? { select: () => ({ eq: () => Promise.resolve({ data: [{ id: 'assembly', name_ro: 'Montaj', requires_receipt: false }] }) }) }
       : t === 'profiles'
@@ -33,6 +34,7 @@ it('posts only after the withdrawal box is ticked, and stores its version', asyn
   await fireEvent.changeText(screen.getByLabelText('Adresa (București, Sector 3)'), 'Str. Exemplu 1');
   await fireEvent.press(screen.getByText('Continuă →'));
   await fireEvent.changeText(screen.getByLabelText('Manoperă (lei)'), '50');
+  expect(screen.getByText('De obicei vecinii plătesc 40–60 lei pentru asta.')).toBeTruthy();
 
   await fireEvent.press(screen.getByText('Postează task-ul'));
   expect(mockInsert).not.toHaveBeenCalled();

@@ -59,6 +59,11 @@ export default function NewTask() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [locating, setLocating] = useState(false);
+  const [hint, setHint] = useState<{ low: number; high: number } | null>(null);
+  useEffect(() => {
+    setHint(null);
+    if (cat) supabase.rpc('price_hint', { p_category: cat.id }).then(({ data }) => setHint(data ?? null));
+  }, [cat]);
 
   async function fillMyAddress() {
     setError(''); setLocating(true);
@@ -161,6 +166,7 @@ export default function NewTask() {
       {step === 3 && (
         <>
           <Field label="Manoperă (lei)" value={labor} onChangeText={setLabor} keyboardType="decimal-pad" placeholder="minim 20" />
+          {hint && <Body muted style={{ marginTop: -8, marginBottom: 12 }}>De obicei vecinii plătesc {lei(hint.low).replace(' lei', '')}–{lei(hint.high)} pentru asta.</Body>}
           {cat?.requires_receipt && (
             <Field label="Buget maxim produse (lei, max. 300)" value={budget} onChangeText={setBudget} keyboardType="decimal-pad" placeholder="0" />
           )}
