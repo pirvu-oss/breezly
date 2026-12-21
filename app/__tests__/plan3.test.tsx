@@ -42,11 +42,12 @@ jest.mock('expo-image-picker', () => ({}));
 jest.mock('@/components/WalkCard', () => ({ WalkCard: () => null }));
 jest.mock('@/lib/walk', () => ({ endWalk: jest.fn() }));
 const mockBack = jest.fn();
+const mockPush = jest.fn();
 jest.mock('expo-router', () => {
   const { useEffect } = jest.requireActual('react');
   return {
     Stack: { Screen: () => null }, useLocalSearchParams: () => ({ id: 't1' }),
-    useFocusEffect: (cb: () => void) => useEffect(cb, [cb]), router: { push: jest.fn(), back: () => mockBack() },
+    useFocusEffect: (cb: () => void) => useEffect(cb, [cb]), router: { push: (a: unknown) => mockPush(a), back: () => mockBack() },
   };
 });
 
@@ -115,6 +116,16 @@ describe('Anulare după acceptare', () => {
     await render(<TaskScreen />);
     await fireEvent.press(await screen.findByText('Anulează task-ul'));
     await waitFor(() => expect(mockCallFn).toHaveBeenCalledWith('cancel-accepted', { taskId: 't1' }));
+  });
+});
+
+describe('Repetă', () => {
+  it('reposts a paid task to the same provider, prefilled', async () => {
+    mockTask = { ...task, status: 'paid_out' };
+    await render(<TaskScreen />);
+    await fireEvent.press(await screen.findByText('Repetă cu Ion I.'));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/task/new', params: {
+      category: 'assembly', description: 'Montez un dulap', address: 'Str. Y 2', provider: 'p1' } });
   });
 });
 

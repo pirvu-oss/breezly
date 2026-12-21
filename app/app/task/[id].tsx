@@ -245,8 +245,11 @@ export default function TaskScreen() {
       {isClient && t.status === 'open' && <Button title="Anulează task-ul" variant="ghost" busy={busy} onPress={cancel} />}
       {t.status === 'cancelled' && <Body muted>Task anulat.</Body>}
       {t.status === 'expired' && <Body muted>Task expirat: niciun vecin nu a fost liber la ora aleasă.</Body>}
-      {isClient && ['cancelled', 'expired'].includes(t.status) && (
-        <Button title="Postează din nou" variant="ink" onPress={() => router.push(`/task/new?category=${t.category_id}`)} />
+      {isClient && ['cancelled', 'expired', 'paid_out'].includes(t.status) && (
+        <Button title={t.status === 'paid_out' && other ? `Repetă cu ${other.name}` : 'Postează din nou'} variant="ink"
+          onPress={() => router.push({ pathname: '/task/new', params: {
+            category: t.category_id, description: t.description, address: t.address,
+            ...(t.status === 'paid_out' && t.provider_id ? { provider: t.provider_id } : {}) } })} />
       )}
 
       {(isClient || isProvider) && ['accepted', 'needs_client_auth'].includes(t.status) && !t.checked_in_at && (

@@ -44,15 +44,17 @@ function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () 
 export default function NewTask() {
   // "Cere ajutor" from a provider's profile: only they see the task for 2 hours.
   // ?category=… comes from the category grid on Home: skip straight to step 2.
-  const { provider, category } = useLocalSearchParams<{ provider?: string; category?: string }>();
+  // ?description=…&address=… come from "Postează din nou" / "Repetă" on an old task.
+  const { provider, category, description: d0, address: a0 } =
+    useLocalSearchParams<{ provider?: string; category?: string; description?: string; address?: string }>();
   const [providerName, setProviderName] = useState('');
   const [cats, setCats] = useState<Category[]>([]);
   const [step, setStep] = useState(1);
   const [cat, setCat] = useState<Category | null>(null);
-  const [description, setDescription] = useState('');
+  const [description, setDescription] = useState(d0 ?? '');
   const [day, setDay] = useState(0);
   const [hour, setHour] = useState('');
-  const [address, setAddress] = useState('');
+  const [address, setAddress] = useState(a0 ?? '');
   const [labor, setLabor] = useState('');
   const [budget, setBudget] = useState('');
   const [withdrawal, setWithdrawal] = useState(false);
