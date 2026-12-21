@@ -9,7 +9,7 @@ import { ReviewForm } from '@/components/ReviewForm';
 import { StatusSteps, type TaskRow, when } from '@/components/TaskCard';
 import { Avatar, Body, Button, Card, ErrorText, Field, H1 } from '@/components/ui';
 import { WalkCard } from '@/components/WalkCard';
-import { type Coords, currentCoords, mapsLink } from '@/lib/location';
+import { addressLink, type Coords, currentCoords, mapsLink } from '@/lib/location';
 import { validateReceipt } from '@/lib/money';
 import { ensureStripe } from '@/lib/stripe';
 import { callFn, supabase } from '@/lib/supabase';
@@ -165,7 +165,9 @@ export default function TaskScreen() {
       <H1>{t.description}</H1>
       <Card>
         <Body>🕑 {when(t.scheduled_at)}</Body>
-        <Body>📍 {t.address}, Sector 3</Body>
+        <Pressable accessibilityRole="link" accessibilityLabel={`Deschide în hartă: ${t.address}`} onPress={() => Linking.openURL(addressLink(t.address))}>
+          <Body>📍 {t.address}, Sector 3 <Text style={{ color: theme.muted, textDecorationLine: 'underline' }}>hartă</Text></Body>
+        </Pressable>
         <Body>💛 Manoperă {lei(t.labor_bani)}{t.budget_bani ? ` · buget produse ${lei(t.budget_bani)}` : ''}</Body>
         {isClient && <Body muted>Comision Beezly {lei(t.fee_bani)}</Body>}
         {t.receipt_bani != null && <Body>🧾 Bon: {lei(t.receipt_bani)}</Body>}

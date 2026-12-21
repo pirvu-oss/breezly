@@ -31,6 +31,7 @@ jest.mock('@/lib/supabase', () => {
 jest.mock('@/lib/location', () => ({
   currentCoords: () => Promise.resolve({ lat: 44.4268, lng: 26.1025 }),
   mapsLink: () => 'https://maps.google.com/?q=44.4268,26.1025',
+  addressLink: (a: string) => `maps:${a}`,
 }));
 jest.mock('@/lib/stripe', () => ({ ensureStripe: jest.fn() }));
 jest.mock('@stripe/stripe-react-native', () => ({ handleNextAction: jest.fn() }));

@@ -29,3 +29,7 @@ export async function addressFromCoords(c: Coords): Promise<string | null> {
 }
 
 export const mapsLink = (c: Coords) => `https://maps.google.com/?q=${c.lat.toFixed(6)},${c.lng.toFixed(6)}`;
+
+/** Directions to a typed task address; Google Maps opens in the app if installed, else in the browser. */
+export const addressLink = (address: string) =>
+  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${address}, Sector 3, București`)}`;
