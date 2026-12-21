@@ -1,7 +1,7 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, Text } from 'react-native';
-import { Body, H1 } from '@/components/ui';
+import { Body, Button, H1 } from '@/components/ui';
 import { supabase } from '@/lib/supabase';
 import { theme } from '@/lib/theme';
 import { lastRead } from '@/lib/unread';
@@ -40,7 +40,12 @@ export default function Messages() {
     <ScrollView style={{ backgroundColor: theme.cream }} contentContainerStyle={{ padding: 20, paddingTop: 72, paddingBottom: 120 }}
       refreshControl={<RefreshControl refreshing={loading} onRefresh={load} />}>
       <H1>Mesaje</H1>
-      {!rows.length && <Body muted>Conversațiile apar aici după ce cineva acceptă un task de-al tău sau accepți tu unul.</Body>}
+      {!rows.length && !loading && (
+        <>
+          <Body muted>Conversațiile apar aici după ce cineva acceptă un task de-al tău sau accepți tu unul.</Body>
+          <Button title="Postează un task" variant="honey" onPress={() => router.push('/task/new')} />
+        </>
+      )}
       {rows.map((c) => (
         <Pressable key={c.taskId} accessibilityRole="button" onPress={() => router.push(`/chat/${c.taskId}`)}
           style={{ backgroundColor: theme.white, borderRadius: theme.radius.card, padding: 16, marginBottom: 12 }}>
