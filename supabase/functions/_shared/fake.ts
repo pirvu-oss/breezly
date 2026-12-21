@@ -6,6 +6,7 @@ export class FakeRepo implements Repo {
   tax = new Map<string, TaxInfo>();
   tasks = new Map<string, Task>();
   ledger: LedgerEntry[] = [];
+  backouts: { taskId: string; providerId: string }[] = [];
   categories = new Map<string, Category>([
     ["shopping", { id: "shopping", name_ro: "Cumpărături & Comisioane", requires_receipt: true }],
     ["assembly", { id: "assembly", name_ro: "Montaj & Mici reparații", requires_receipt: false }],
@@ -57,6 +58,10 @@ export class FakeRepo implements Repo {
   }
   addLedger(e: LedgerEntry) {
     if (!this.ledger.some((l) => l.kind === e.kind && l.stripe_object_id === e.stripe_object_id)) this.ledger.push(e);
+    return Promise.resolve();
+  }
+  addBackout(taskId: string, providerId: string) {
+    this.backouts.push({ taskId, providerId });
     return Promise.resolve();
   }
 }

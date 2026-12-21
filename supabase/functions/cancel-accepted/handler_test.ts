@@ -19,6 +19,7 @@ Deno.test("provider backs out: task public again, hold cancelled", async () => {
   const t = db.tasks.get("t1")!;
   assertEquals([t.status, t.provider_id, t.payment_intent_id], ["open", null, null]);
   assertEquals(calls.filter((c) => c.method === "paymentIntents.cancel").map((c) => c.args[0]), ["pi_1"]);
+  assertEquals(db.backouts, [{ taskId: "t1", providerId: "p1" }]);
 });
 
 Deno.test("client cancels 24h before: cancelled, hold cancelled", async () => {
@@ -26,6 +27,7 @@ Deno.test("client cancels 24h before: cancelled, hold cancelled", async () => {
   assertEquals(await cancelAccepted("client", { taskId: "t1" }, deps), { status: "cancelled" });
   assertEquals(db.tasks.get("t1")!.status, "cancelled");
   assertEquals(count("paymentIntents.cancel"), 1);
+  assertEquals(db.backouts, []);
 });
 
 Deno.test("client under 12h: refused, nothing touched", async () => {

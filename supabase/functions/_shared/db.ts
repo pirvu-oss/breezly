@@ -48,4 +48,7 @@ export class SupabaseRepo implements Repo {
   async addLedger(e: LedgerEntry) {
     check(await this.db.from("ledger_entries").upsert(e, { onConflict: "kind,stripe_object_id", ignoreDuplicates: true }));
   }
+  async addBackout(taskId: string, providerId: string) {
+    check(await this.db.from("provider_backouts").insert({ task_id: taskId, provider_id: providerId }));
+  }
 }

@@ -9,7 +9,7 @@ import { theme } from '@/lib/theme';
 
 export type PublicProfile = {
   id: string; name: string; avatar_path: string | null; member_since: string; is_provider: boolean; rating: number | null; reviews_count: number;
-  tasks_done: number; on_time_pct: number | null; can_request: boolean; badges: string[];
+  tasks_done: number; on_time_pct: number | null; can_request: boolean; badges: string[]; backouts_90d?: number;
   reviews: { task_id: string; author_id: string; stars: number; body: string | null; created_at: string; author_name: string; author_avatar: string | null }[];
 };
 
@@ -44,6 +44,9 @@ export default function UserProfile() {
       </DarkHeader>
       <View style={{ padding: 20 }}>
       <Badges list={p.badges} />
+      {!!p.backouts_90d && (
+        <Body muted style={{ marginTop: 8 }}>A renunțat la {p.backouts_90d === 1 ? 'un task acceptat' : `${p.backouts_90d} task-uri acceptate`} în ultimele 90 de zile.</Body>
+      )}
       <Text style={s.h2}>Ce spun vecinii</Text>
       {!p.reviews.length && <Body muted>Încă nicio recenzie.</Body>}
       {p.reviews.map((r, i) => (

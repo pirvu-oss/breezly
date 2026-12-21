@@ -63,4 +63,6 @@ export interface Repo {
   listTasks(status: TaskStatus[]): Promise<Task[]>;
   /** Idempotent: a duplicate (kind, stripe_object_id) is ignored. */
   addLedger(e: LedgerEntry): Promise<void>;
+  /** A provider gave back a task they had accepted (Termeni 11.5: backouts are noted on the profile). */
+  addBackout(taskId: string, providerId: string): Promise<void>;
 }

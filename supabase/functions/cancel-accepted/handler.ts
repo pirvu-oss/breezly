@@ -26,6 +26,7 @@ export async function cancelAccepted(userId: string, { taskId }: { taskId: strin
   const after = isProvider ? await reopen(db, taskId)
     : await db.updateTask(taskId, { status: "cancelled" }, ["accepted", "needs_client_auth"]);
   if (!after) throw new HttpError(409, "Task-ul nu mai poate fi anulat.");
+  if (isProvider) await db.addBackout(taskId, userId).catch((e) => console.error("backout not noted", taskId, e));
   if (t.payment_intent_id) {
     // An uncancelled hold falls off the card by itself within 7 days; never fail the cancellation for it.
     await stripe.paymentIntents.cancel(t.payment_intent_id).catch((e) => console.error("cancel hold failed", taskId, e));
